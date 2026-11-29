@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import AdminHeader from "@/components/AdminLayout";
 import { apiClient } from "@/features/api/client";
+import ParentAccessCard from "@/components/admin/ParentAccessCard";
 
 type Status = "PENDING" | "APPROVED" | "REJECTED";
 
@@ -123,6 +124,10 @@ export default function AdminParentsPage() {
               </h1>
               <p className="text-slate-500">Ota-onalarning o&apos;quvchiga ulanish so&apos;rovlari</p>
             </div>
+          </div>
+
+          <div className="mb-6">
+            <ParentAccessCard />
           </div>
 
           {/* Statistika kartalari */}
