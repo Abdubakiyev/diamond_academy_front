@@ -37,23 +37,45 @@ import {
    ============================================================================ */
 
 /* ───────────── Auth: token + role (localStorage) ─────────────
-   token yo'q -> /register
-   ADMIN      -> /diamond-academy/admin
-   USER       -> /home                                          */
-type Role = "ADMIN" | "USER";
+   token yo'q   -> "Ro'yxatdan o'tish"  (/register)
+   token bor:
+     ADMIN      -> /diamond-academy/admin           ("Admin panelga o'tish")
+     TEACHER    -> /diamond-academy/admin/groups    ("Guruhlar jadvaliga o'tish")
+     USER       -> /home                            ("Testni boshlash")          */
+type Role = "ADMIN" | "TEACHER" | "USER";
+
+const USER_CHANGE_EVENT = "user-change"; // Header chiqishda shu hodisani yuboradi
 
 const subscribe = (cb: () => void) => {
   window.addEventListener("storage", cb);
-  return () => window.removeEventListener("storage", cb);
+  window.addEventListener(USER_CHANGE_EVENT, cb);
+  return () => {
+    window.removeEventListener("storage", cb);
+    window.removeEventListener(USER_CHANGE_EVENT, cb);
+  };
 };
+
+/** localStorage'dagi rolni o'qiydi: avval "user_role", bo'lmasa "user" JSON ichidan */
+function readStoredRole(): string {
+  const direct = localStorage.getItem("user_role");
+  if (direct) return direct;
+  try {
+    const user = JSON.parse(localStorage.getItem("user") ?? "null") as { role?: string } | null;
+    return user?.role ?? "";
+  } catch {
+    return "";
+  }
+}
 
 // Token yo'q bo'lsa null qaytadi
 function getRole(): Role | null {
   const token = localStorage.getItem("access_token");
   if (!token) return null;
   // "ADMIN", "admin", '"ADMIN"' ko'rinishlarining hammasini qabul qiladi
-  const role = (localStorage.getItem("user_role") ?? "").toUpperCase();
-  return role.includes("ADMIN") ? "ADMIN" : "USER";
+  const role = readStoredRole().toUpperCase();
+  if (role.includes("ADMIN")) return "ADMIN";
+  if (role.includes("TEACHER")) return "TEACHER";
+  return "USER";
 }
 
 function useAuthRole(): Role | null {
@@ -64,7 +86,8 @@ const REGISTER_CTA = { href: "/register", text: "Ro‘yxatdan o‘tish" };
 
 const CTA: Record<Role, { href: string; text: string }> = {
   ADMIN: { href: "/diamond-academy/admin", text: "Admin panelga o‘tish" },
-  USER: { href: "/home", text: "Testlarni boshlash" },
+  TEACHER: { href: "/diamond-academy/admin/groups", text: "Guruhlar jadvaliga o‘tish" },
+  USER: { href: "/home", text: "Testni boshlash" },
 };
 
 /* ───────────── Reklamalar (Advertisement) ─────────────
@@ -393,13 +416,13 @@ function AdSlider({ ads }: { ads: Ad[] }) {
 
 /* ───────────── Sahifa ───────────── */
 export default function LandingPage() {
-  const dest = useAuthDest();
+  const role = useAuthRole();
   const [scrolled, setScrolled] = useState(false);
   const [menu, setMenu] = useState(false);
   const [ads, setAds] = useState<Ad[]>([]);
 
-  // admin -> /diamond-academy/admin, user -> /home, kirmagan -> /register
-  const { href: ctaHref, text: ctaText } = CTA[dest ?? "guest"];
+  // token yo'q -> "Ro'yxatdan o'tish"; token bor -> rolga qarab ("Testni boshlash" / admin / o'qituvchi)
+  const { href: ctaHref, text: ctaText } = role ? CTA[role] : REGISTER_CTA;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
