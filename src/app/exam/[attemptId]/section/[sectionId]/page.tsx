@@ -32,6 +32,7 @@ const SYNC_UI: Record<SyncStatus, { text: string; cls: string }> = {
 function Session({ payload }: { payload: SectionPayload }) {
   const router = useRouter();
   const { attemptId } = payload;
+  const practice = payload.mode === 'PRACTICE';
   const sectionId = payload.section.id;
   const submit = useSubmitSection();
 
@@ -166,7 +167,12 @@ function Session({ payload }: { payload: SectionPayload }) {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <ExamTimer left={left} />
+            {practice && (
+              <Link href={`/exam/${attemptId}`} className="hidden items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-gray-500 hover:bg-gray-100 sm:inline-flex">
+                <ArrowLeft className="h-4 w-4" /> Chiqish
+              </Link>
+            )}
+            {!practice && <ExamTimer left={left} />}
             <button
               type="button"
               onClick={() => setConfirmOpen(true)}
@@ -174,7 +180,7 @@ function Session({ payload }: { payload: SectionPayload }) {
               title={busy.size > 0 ? 'Audio yuklanishini kuting' : undefined}
               className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-emerald-500/25 transition hover:brightness-105 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <Send className="h-4 w-4" /> Topshirish
+              <Send className="h-4 w-4" /> {practice ? 'Yakunlash' : 'Topshirish'}
             </button>
           </div>
         </div>
@@ -201,7 +207,7 @@ function Session({ payload }: { payload: SectionPayload }) {
             <p className="mb-4 whitespace-pre-wrap rounded-2xl bg-indigo-50 p-4 text-sm text-indigo-900 ring-1 ring-indigo-100">{payload.section.instructions}</p>
           )}
 
-          <PartView key={part.id} attemptId={attemptId} part={part} answers={sync.answers} onAnswer={sync.setAnswer} flags={flags} onFlag={toggleFlag} onBusy={setQuestionBusy} />
+          <PartView key={part.id} attemptId={attemptId} practice={practice} part={part} answers={sync.answers} onAnswer={sync.setAnswer} flags={flags} onFlag={toggleFlag} onBusy={setQuestionBusy} />
 
           <div className="mt-6 flex items-center justify-between">
             <button
@@ -228,7 +234,7 @@ function Session({ payload }: { payload: SectionPayload }) {
               </button>
             ) : (
               <button type="button" onClick={() => setConfirmOpen(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500 active:scale-95">
-                <Send className="h-4 w-4" /> Topshirish
+                <Send className="h-4 w-4" /> {practice ? 'Yakunlash' : 'Topshirish'}
               </button>
             )}
           </div>
@@ -242,9 +248,9 @@ function Session({ payload }: { payload: SectionPayload }) {
       <ConfirmModal
         open={confirmOpen}
         danger={unanswered > 0}
-        title="Bo‘limni topshirasizmi?"
-        message={`${unanswered > 0 ? `${unanswered} ta savolga javob berilmagan. ` : 'Barcha savollarga javob berilgan. '}${flags.size > 0 ? `${flags.size} ta savol belgilangan. ` : ''}Topshirgandan keyin bu bo‘limga qaytib bo‘lmaydi.`}
-        confirmLabel="Ha, topshirish"
+        title={practice ? 'Testni yakunlaysizmi?' : 'Bo‘limni topshirasizmi?'}
+        message={`${unanswered > 0 ? `${unanswered} ta savolga javob berilmagan${practice ? ' (xato hisoblanadi)' : ''}. ` : 'Barcha savollarga javob berilgan. '}${flags.size > 0 ? `${flags.size} ta savol belgilangan. ` : ''}${practice ? 'Yakunlagandan keyin natija va xatolar ko‘rsatiladi.' : 'Topshirgandan keyin bu bo‘limga qaytib bo‘lmaydi.'}`}
+        confirmLabel={practice ? 'Ha, yakunlash' : 'Ha, topshirish'}
         isPending={submit.isPending}
         onClose={() => setConfirmOpen(false)}
         onConfirm={() => void doSubmit(false)}

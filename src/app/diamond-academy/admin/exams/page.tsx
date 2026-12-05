@@ -33,6 +33,7 @@ function ExamCard({ exam, onDelete }: { exam: ExamListItem; onDelete: (e: ExamLi
   const action = useExamAction();
   const archived = !!exam.archivedAt;
   const full = exam.type === 'FULL_MULTILEVEL';
+  const practice = exam.type === 'PRACTICE';
 
   const run = (a: 'publish' | 'unpublish' | 'archive' | 'restore', ok: string) =>
     action.mutate(
@@ -48,9 +49,9 @@ function ExamCard({ exam, onDelete }: { exam: ExamListItem; onDelete: (e: ExamLi
 
   return (
     <article className="flex flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition hover:shadow-lg">
-      <div className={cn('relative flex h-24 items-end justify-between bg-gradient-to-br p-4', full ? 'from-indigo-600 via-blue-600 to-sky-500' : 'from-slate-700 via-slate-800 to-indigo-900')}>
+      <div className={cn('relative flex h-24 items-end justify-between bg-gradient-to-br p-4', full ? 'from-indigo-600 via-blue-600 to-sky-500' : practice ? 'from-emerald-600 via-teal-600 to-sky-600' : 'from-slate-700 via-slate-800 to-indigo-900')}>
         <Gem className="absolute right-3 top-3 h-14 w-14 rotate-12 text-white/10" />
-        <span className="relative rounded-full bg-white/90 px-2.5 py-1 text-xs font-bold text-indigo-700">{full ? 'Multilevel' : 'Alohida test'}</span>
+        <span className="relative rounded-full bg-white/90 px-2.5 py-1 text-xs font-bold text-indigo-700">{full ? 'Multilevel' : practice ? 'Practice' : 'Alohida test'}</span>
         <span
           className={cn(
             'relative inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold',
@@ -145,7 +146,7 @@ export default function AdminExamsPage() {
   return (
     <AdminShell
       title="Imtihonlar"
-      subtitle="Multilevel va alohida testlar konstruktori"
+      subtitle="Multilevel, alohida va practice testlar konstruktori"
       actions={
         <button
           onClick={create.open}
@@ -180,6 +181,7 @@ export default function AdminExamsPage() {
               { value: 'ALL', label: 'Hammasi' },
               { value: 'FULL_MULTILEVEL', label: 'Multilevel' },
               { value: 'CUSTOM', label: 'Alohida' },
+              { value: 'PRACTICE', label: 'Practice' },
             ]}
           />
         </div>

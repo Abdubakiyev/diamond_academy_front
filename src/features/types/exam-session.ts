@@ -1,4 +1,5 @@
-import type { AttemptStatus, Skill } from './common';
+import type { AttemptStatus, ExamType, Skill } from './common';
+import type { AttemptMode } from './exam-attempt';
 import type { PartFormat } from './exam';
 import type { QuestionType } from './question';
 
@@ -20,19 +21,26 @@ export interface LobbySection {
 /** GET /exam-attempt/:id */
 export interface AttemptOverview {
   attemptId: string;
+  /** PRACTICE: vaqt chegarasi yo'q, istalgan payt yakunlanadi */
+  mode: AttemptMode;
   status: AttemptStatus;
   startedAt: string;
   finishedAt: string | null;
   serverTime: string;
   /** Butun imtihon uchun umumiy muddat (CUSTOM + durationMinutes), bo'lmasa null */
   deadline: string | null;
-  exam: { id: string; title: string; type: 'FULL_MULTILEVEL' | 'CUSTOM'; durationMinutes: number | null };
+  exam: { id: string; title: string; type: ExamType; durationMinutes: number | null };
   sections: LobbySection[];
 }
 
+/**
+ * Mock: playLimit = son, eshittirish hisoblanadi.
+ * Practice: playLimit = null, unlimited = true (cheksiz, to'xtatish / orqaga / tezlik bor).
+ */
 export interface PartAudio {
-  playLimit: number;
+  playLimit: number | null;
   played: number;
+  unlimited?: boolean;
 }
 
 export interface SessionOption {
@@ -98,9 +106,11 @@ export interface SavedAnswer {
 /** POST .../sections/:sectionId/start va GET .../content */
 export interface SectionPayload {
   attemptId: string;
+  mode: AttemptMode;
   sectionAttemptId: string;
   startedAt: string;
   expiresAt: string | null;
+  /** Practice'da null: taymer ko'rsatilmaydi */
   remainingSec: number | null;
   serverTime: string;
   section: { id: string; skill: Skill; title: string | null; instructions: string | null; timeLimitSec: number | null };
@@ -136,9 +146,10 @@ export interface SaveAnswersResult {
 
 export interface AudioIssue {
   url: string | null;
-  played: number;
-  playLimit: number;
-  remaining: number;
+  played: number | null;
+  playLimit: number | null;
+  remaining: number | null;
+  unlimited?: boolean;
   urlExpiresInSec: number;
 }
 

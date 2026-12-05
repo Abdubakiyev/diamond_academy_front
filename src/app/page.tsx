@@ -15,25 +15,33 @@ import {
   ArrowRight,
   BookOpen,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Clock,
   Gem,
   Headphones,
+  Lightbulb,
+  ListChecks,
   Menu,
   Mic,
   Pencil,
   Play,
+  RotateCcw,
   Sparkles,
-  Upload,
+  Target,
+  Timer,
+  Trophy,
+  TrendingUp,
   X,
+  Zap,
   type LucideIcon,
 } from "lucide-react";
 
 /* ============================================================================
    DIAMOND ACADEMY — bosh sahifa ( "/" )
-   Tailwind + lucide-react. Animatsiya keyframe'lari globals.css ga qo'shiladi
-   (dh-keyframes.css faylidagi blok).
+   Tailwind + lucide-react. Animatsiya keyframe'lari globals.css da (dh-keyframes.css).
+   Yangi: Practice test bo'limi (interaktiv mini-test), bento imkoniyatlar,
+   CEFR shkala, FAQ, scroll progress, mobil pastki CTA.
    ============================================================================ */
 
 /* ───────────── Auth: token + role (localStorage) ─────────────
@@ -90,6 +98,9 @@ const CTA: Record<Role, { href: string; text: string }> = {
   USER: { href: "/home", text: "Testni boshlash" },
 };
 
+/** Practice testlar ro'yxati sahifasi (foydalanuvchi uchun testlar) */
+const PRACTICE_HREF = "/exams";
+
 /* ───────────── Reklamalar (Advertisement) ─────────────
    MUHIM: endpoint manzilini o'zingizning backend yo'lingizga moslang.
    Javob: Advertisement[]  yoki  { data: Advertisement[] }                 */
@@ -123,6 +134,7 @@ const MARQUEE = [
   "Reading",
   "Writing",
   "Speaking",
+  "Practice testlar",
   "AI tekshiruv",
   "Video darslar",
   "Vazifalar",
@@ -130,13 +142,29 @@ const MARQUEE = [
   "CEFR B1 · B2 · C1",
 ];
 
-const FEATURES: { icon: LucideIcon; title: string; text: string }[] = [
-  { icon: Play, title: "Video darslar", text: "Har bir dars videosi, konspekti va materiallari bir joyda. Istalgan vaqt, istalgan qurilmada." },
-  { icon: Upload, title: "Vazifa va baho", text: "Vazifani rasm yoki matn ko‘rinishida yuboring — o‘qituvchi tekshirib, baho va izoh qoldiradi." },
-  { icon: Headphones, title: "To‘liq Multilevel mock", text: "Haqiqiy imtihondagi kabi 4 bo‘lim, bo‘limlar bo‘yicha alohida taymer va audio." },
-  { icon: Pencil, title: "AI Writing tekshiruvi", text: "Yozma ishingiz tahlil qilinadi: mezonlar bo‘yicha ball, xatolar va aniq maslahatlar." },
+type Feature = { icon: LucideIcon; title: string; text: string; wide?: boolean; tag?: string };
+
+const FEATURES: Feature[] = [
+  {
+    icon: Headphones,
+    title: "To‘liq Multilevel mock",
+    text: "Haqiqiy imtihondagi kabi 4 bo‘lim: bo‘limlar bo‘yicha taymer, audio va avtomatik topshirish. Natija 0–75 ball va CEFR darajasi ko‘rinishida.",
+    wide: true,
+    tag: "Asosiy",
+  },
+  {
+    icon: Target,
+    title: "Practice testlar",
+    text: "Bitta bo‘limni tanlab mashq qiling: zaif joyingizni topib, qisqa testlarda mustahkamlang.",
+    tag: "Yangi",
+  },
+  { icon: Pencil, title: "AI Writing tekshiruvi", text: "Yozma ishingiz mezonlar bo‘yicha tahlil qilinadi: ball, xatolar va aniq maslahatlar." },
   { icon: Mic, title: "AI Speaking tekshiruvi", text: "Javobingiz yoziladi va matnga o‘giriladi. Ravonlik, lug‘at va grammatika bo‘yicha baho oling." },
-  { icon: Clock, title: "Alohida testlar", text: "To‘liq imtihondan tashqari, vaqti belgilangan qisqa testlar bilan zaif joylaringizni mashq qiling." },
+  {
+    icon: Play,
+    title: "Video darslar va vazifalar",
+    text: "Dars videosi, konspekt va materiallar bir joyda. Vazifani rasm yoki matn bilan yuboring — o‘qituvchi baho va izoh qoldiradi.",
+  },
 ];
 
 const SKILLS: { icon: LucideIcon; name: string; meta: string; note: string }[] = [
@@ -147,8 +175,8 @@ const SKILLS: { icon: LucideIcon; name: string; meta: string; note: string }[] =
 ];
 
 const STEPS = [
-  { t: "Ro‘yxatdan o‘ting", d: "Telefon raqamingiz bilan bir daqiqada akkaunt oching." },
-  { t: "Testni tanlang", d: "To‘liq Multilevel yoki alohida bo‘lim testini boshlang." },
+  { t: "Ro‘yxatdan o‘ting", d: "Telefon raqamingiz va parol bilan bir daqiqada akkaunt oching." },
+  { t: "Testni tanlang", d: "To‘liq Multilevel yoki alohida bo‘lim (practice) testini boshlang." },
   { t: "Topshiring", d: "Taymer ishlaydi, javoblaringiz avtomatik saqlanadi." },
   { t: "Natija va maslahat", d: "Har bir bo‘lim bo‘yicha ball, daraja va yaxshilash yo‘llari." },
 ];
@@ -167,18 +195,128 @@ const SPARKS: [number, number, number][] = [
 
 const NAV = [
   { href: "#imkoniyatlar", label: "Imkoniyatlar" },
+  { href: "#practice", label: "Practice test" },
   { href: "#multilevel", label: "Multilevel" },
-  { href: "#yangiliklar", label: "E‘lonlar" },
   { href: "#narx", label: "Narx" },
+  { href: "#savollar", label: "Savollar" },
+];
+
+/* ── Practice test: bo'limlar ── */
+const PRACTICE_TABS: {
+  skill: string;
+  icon: LucideIcon;
+  lead: string;
+  points: string[];
+}[] = [
+  {
+    skill: "Listening",
+    icon: Headphones,
+    lead: "Audio testni boshlaganingizda o‘zi qo‘yiladi. Savollarga audio bilan birga javob berasiz.",
+    points: ["Audio bo‘yicha test savollari", "Moslashtirish va xarita topshiriqlari", "Eshittirish soni testda ko‘rsatiladi"],
+  },
+  {
+    skill: "Reading",
+    icon: BookOpen,
+    lead: "Matnlar ustida ishlang: tezroq o‘qish va javobni topish ko‘nikmasini mashq qiling.",
+    points: ["Sarlavha va matnlarni moslashtirish", "True / False / Not Given", "Bo‘sh joylarni to‘ldirish"],
+  },
+  {
+    skill: "Writing",
+    icon: Pencil,
+    lead: "Yozma topshiriqni yuboring — sun’iy intellekt mezonlar bo‘yicha baholaydi.",
+    points: ["Xat va esse topshiriqlari", "Mezonlar bo‘yicha ball", "Xatolar va aniq maslahatlar"],
+  },
+  {
+    skill: "Speaking",
+    icon: Mic,
+    lead: "Savollarga ovozingiz bilan javob bering. Javob yozib olinadi va tahlil qilinadi.",
+    points: ["Suhbat, rasm tavsifi, munozara", "Javob bir marta yoziladi (imtihondagidek)", "Ravonlik, lug‘at va grammatika bahosi"],
+  },
+];
+
+const PRACTICE_PERKS: { icon: LucideIcon; title: string; text: string }[] = [
+  { icon: Timer, title: "Vaqt bilan", text: "Test vaqti belgilangan: imtihon tezligiga o‘rganasiz." },
+  { icon: Zap, title: "Tezkor natija", text: "Topshirgach ball va tahlilni darhol ko‘rasiz." },
+  { icon: ListChecks, title: "Xatolar tahlili", text: "Qaysi savolda adashganingiz va nima uchun — aniq ko‘rinadi." },
+  { icon: TrendingUp, title: "O‘sishni kuzating", text: "Natijalaringiz saqlanadi, avvalgilari bilan solishtirasiz." },
+];
+
+const COMPARE: { row: string; practice: string; full: string }[] = [
+  { row: "Qamrov", practice: "Bitta yoki bir nechta bo‘lim", full: "4 bo‘lim birgalikda" },
+  { row: "Maqsad", practice: "Zaif joyni mashq qilish", full: "Haqiqiy imtihon tajribasi" },
+  { row: "Vaqt", practice: "Test uchun belgilangan", full: "Bo‘limlar bo‘yicha alohida taymer" },
+  { row: "Natija", practice: "Ball va tahlil", full: "0–75 ball va CEFR daraja" },
+];
+
+/* ── Practice test: interaktiv demo savollar ── */
+type DemoQ = { skill: string; prompt: string; passage?: string; options: string[]; answer: number; why: string };
+
+const DEMO: DemoQ[] = [
+  {
+    skill: "Reading",
+    passage: "“Despite the heavy rain, the match went ahead as planned.”",
+    prompt: "What does “went ahead” mean in this sentence?",
+    options: ["Was cancelled", "Took place", "Was postponed", "Ended early"],
+    answer: 1,
+    why: "“Go ahead” — o‘tkazildi, rejadagidek bo‘ldi. Yomg‘irga qaramay o‘yin bekor qilinmagan.",
+  },
+  {
+    skill: "Grammar",
+    prompt: "If I ____ you, I would apply for that job.",
+    options: ["am", "was", "were", "be"],
+    answer: 2,
+    why: "Xayoliy (2-tur) shartli gapda “if” dan keyin barcha shaxslar uchun “were” ishlatiladi.",
+  },
+  {
+    skill: "Vocabulary",
+    prompt: "She is very ____ — she never gives up, even when things get difficult.",
+    options: ["persistent", "reluctant", "careless", "generous"],
+    answer: 0,
+    why: "“Persistent” — qat’iyatli, taslim bo‘lmaydigan. Gapdagi “never gives up” shuni bildiradi.",
+  },
+];
+
+const LEVELS = [
+  { lvl: "B1", range: "38–50", w: "basis-[30%]", cls: "from-sky-400/70 to-sky-300/40" },
+  { lvl: "B2", range: "51–64", w: "basis-[38%]", cls: "from-violet-400/70 to-violet-300/40" },
+  { lvl: "C1", range: "65–75", w: "basis-[32%]", cls: "from-fuchsia-400/70 to-fuchsia-300/40" },
+];
+
+const FAQ: { q: string; a: string }[] = [
+  {
+    q: "Practice test nima va to‘liq mockdan nimasi bilan farq qiladi?",
+    a: "Practice test — bitta (yoki bir nechta) bo‘limga mo‘ljallangan qisqa test. U zaif joyingizni mashq qilish uchun. To‘liq Multilevel mock esa haqiqiy imtihondek 4 bo‘limni birga o‘tkazadi va CEFR darajasini beradi.",
+  },
+  {
+    q: "Testlar bepulmi?",
+    a: "Diamond Academy o‘quvchilari barcha testlarni bepul topshiradi. Boshqa foydalanuvchilar har bir test uchun alohida to‘laydi; narx test sahifasida ko‘rsatiladi. Narxi 0 bo‘lgan testlar hamma uchun bepul.",
+  },
+  {
+    q: "Vaqt tugasa nima bo‘ladi?",
+    a: "Taymer server tomonda ham tekshiriladi. Vaqt tugaganda javoblaringiz avtomatik topshiriladi — saqlangan javoblar yo‘qolmaydi.",
+  },
+  {
+    q: "Listening audiosi qachon qo‘yiladi?",
+    a: "Bo‘limni boshlaganingizda audio o‘zi ijro etiladi. Listening uchun alohida taymer bo‘lmaydi, vaqtni audio belgilaydi.",
+  },
+  {
+    q: "Speaking javobini qayta yozish mumkinmi?",
+    a: "Yo‘q. Haqiqiy imtihondagidek javob bir marta yoziladi. Internet uzilsa, yuklashni qayta urinib ko‘rishingiz mumkin.",
+  },
+  {
+    q: "Writing va Speaking natijasini kim baholaydi?",
+    a: "Avval sun’iy intellekt mezonlar bo‘yicha ball va maslahat beradi. Kerak bo‘lsa, o‘qituvchi yoki admin bahoni ko‘rib chiqib o‘zgartira oladi.",
+  },
 ];
 
 /* ───────────── Umumiy Tailwind bo'laklari ───────────── */
 const GRAD_TEXT =
   "bg-gradient-to-r from-sky-300 via-violet-400 to-fuchsia-300 bg-clip-text text-transparent";
+// bg-violet-400 — gradientni tanimaydigan eski brauzerlar uchun zaxira rang
 const BTN =
-  "relative inline-flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-sky-300 via-violet-400 to-fuchsia-300 bg-[length:200%_100%] font-semibold text-[#08091a] shadow-[0_8px_30px_-8px_rgba(125,211,252,.55)] transition-all duration-300 hover:-translate-y-0.5 hover:scale-[1.02] hover:bg-[position:100%_0] hover:shadow-[0_14px_40px_-8px_rgba(167,139,250,.7)]";
+  "relative inline-flex items-center justify-center gap-2.5 rounded-full bg-violet-400 bg-gradient-to-r from-sky-300 via-violet-400 to-fuchsia-300 bg-[length:200%_100%] font-semibold text-[#08091a] shadow-[0_8px_30px_-8px_rgba(125,211,252,.55)] transition-all duration-300 hover:-translate-y-0.5 hover:scale-[1.02] hover:bg-[position:100%_0] hover:shadow-[0_14px_40px_-8px_rgba(167,139,250,.7)]";
 const BTN_GHOST =
-  "inline-flex items-center justify-center gap-2.5 rounded-full border border-white/10 bg-white/5 font-semibold text-slate-100 backdrop-blur transition-all duration-300 hover:bg-white/10";
+  "inline-flex items-center justify-center gap-2.5 rounded-full border border-white/10 bg-white/5 font-semibold text-slate-100 backdrop-blur transition-all duration-300 hover:border-sky-300/40 hover:bg-white/10";
 const POP =
   "opacity-0 animate-[dh-pop_.7s_ease_forwards] motion-reduce:animate-none motion-reduce:opacity-100";
 const WORD =
@@ -204,6 +342,10 @@ function Reveal({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setOn(true);
+      return;
+    }
     const io = new IntersectionObserver(
       ([e]) => {
         if (e.isIntersecting) {
@@ -211,7 +353,7 @@ function Reveal({
           io.disconnect();
         }
       },
-      { threshold: 0.15 },
+      { threshold: 0.12 },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -221,7 +363,7 @@ function Reveal({
     <div
       ref={ref}
       style={{ transitionDelay: `${delay}ms` }}
-      className={`transition-all duration-700 ease-out motion-reduce:translate-y-0 motion-reduce:opacity-100 motion-reduce:blur-0 motion-reduce:transition-none ${
+      className={`h-full transition-all duration-700 ease-out motion-reduce:translate-y-0 motion-reduce:opacity-100 motion-reduce:blur-0 motion-reduce:transition-none ${
         on ? "translate-y-0 opacity-100 blur-0" : "translate-y-8 opacity-0 blur-sm"
       } ${className}`}
     >
@@ -238,6 +380,10 @@ function Counter({ to, suffix = "" }: { to: number; suffix?: string }) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setVal(to);
+      return;
+    }
     let raf = 0;
     const io = new IntersectionObserver(
       ([e]) => {
@@ -278,7 +424,7 @@ function Tilt({ children, className = "" }: { children: ReactNode; className?: s
     const r = el.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width;
     const y = (e.clientY - r.top) / r.height;
-    el.style.transform = `perspective(900px) rotateX(${(0.5 - y) * 10}deg) rotateY(${(x - 0.5) * 12}deg)`;
+    el.style.transform = `perspective(900px) rotateX(${(0.5 - y) * 8}deg) rotateY(${(x - 0.5) * 10}deg)`;
     el.style.setProperty("--mx", `${x * 100}%`);
     el.style.setProperty("--my", `${y * 100}%`);
   };
@@ -301,10 +447,13 @@ function Tilt({ children, className = "" }: { children: ReactNode; className?: s
 const GLOW =
   "pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100 bg-[radial-gradient(260px_circle_at_var(--mx,50%)_var(--my,50%),rgba(125,211,252,.18),transparent_60%)]";
 
-function IconBox({ icon: Icon }: { icon: LucideIcon }) {
+function IconBox({ icon: Icon, size = "md" }: { icon: LucideIcon; size?: "md" | "sm" }) {
+  const box = size === "md" ? "h-14 w-14 rounded-2xl" : "h-11 w-11 rounded-xl";
   return (
-    <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-sky-300/25 bg-sky-300/10 text-sky-300 transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-110">
-      <Icon className="h-6 w-6" />
+    <div
+      className={`flex ${box} items-center justify-center border border-sky-300/25 bg-sky-300/10 text-sky-300 transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-110`}
+    >
+      <Icon className={size === "md" ? "h-6 w-6" : "h-5 w-5"} />
     </div>
   );
 }
@@ -312,7 +461,11 @@ function IconBox({ icon: Icon }: { icon: LucideIcon }) {
 function SectionHead({ eyebrow, children, sub }: { eyebrow: string; children: ReactNode; sub?: string }) {
   return (
     <div className="mx-auto mb-14 flex max-w-2xl flex-col items-center gap-3.5 text-center">
-      <span className="text-xs uppercase tracking-[.18em] text-sky-300">{eyebrow}</span>
+      <span className="inline-flex items-center gap-2 text-xs uppercase tracking-[.18em] text-sky-300">
+        <span className="h-px w-6 bg-gradient-to-r from-transparent to-sky-300" />
+        {eyebrow}
+        <span className="h-px w-6 bg-gradient-to-l from-transparent to-sky-300" />
+      </span>
       <h2 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl md:text-5xl">{children}</h2>
       {sub && <p className="text-lg text-slate-400">{sub}</p>}
     </div>
@@ -414,18 +567,184 @@ function AdSlider({ ads }: { ads: Ad[] }) {
   );
 }
 
+/** Practice test: sahifaning o'zida sinab ko'riladigan mini-test (3 ta savol) */
+function PracticeDemo({ ctaHref, ctaText }: { ctaHref: string; ctaText: string }) {
+  const [i, setI] = useState(0);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [score, setScore] = useState(0);
+  const [done, setDone] = useState(false);
+
+  const q = DEMO[i];
+  const answered = picked !== null;
+
+  const pick = (k: number) => {
+    if (answered) return;
+    setPicked(k);
+    if (k === q.answer) setScore((s) => s + 1);
+  };
+  const next = () => {
+    if (i + 1 >= DEMO.length) {
+      setDone(true);
+      return;
+    }
+    setI(i + 1);
+    setPicked(null);
+  };
+  const reset = () => {
+    setI(0);
+    setPicked(null);
+    setScore(0);
+    setDone(false);
+  };
+
+  const verdict =
+    score === DEMO.length
+      ? "Ajoyib! Hammasi to‘g‘ri."
+      : score >= 2
+        ? "Yaxshi natija! Yana mashq qilsangiz, mukammal bo‘ladi."
+        : "Boshlanishi yomon emas. Practice testlar aynan shu uchun.";
+
+  return (
+    <div className="relative">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -inset-4 rounded-[36px] bg-gradient-to-br from-sky-400/20 via-violet-500/20 to-fuchsia-500/20 blur-2xl"
+      />
+      <div className="relative overflow-hidden rounded-[28px] border border-white/10 bg-[#0b0d22]/90 p-6 shadow-[0_30px_80px_-30px_rgba(0,0,0,.8)] backdrop-blur-xl sm:p-8">
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <span className="inline-flex items-center gap-2 rounded-full border border-sky-300/25 bg-sky-300/10 px-3 py-1 text-xs text-sky-300">
+            <Sparkles className="h-3.5 w-3.5" /> Sinab ko‘ring
+          </span>
+          <div className="flex items-center gap-1.5" aria-label={`Savol ${Math.min(i + 1, DEMO.length)} / ${DEMO.length}`}>
+            {DEMO.map((_, k) => (
+              <span
+                key={k}
+                className={`h-1.5 rounded-full transition-all duration-300 ${
+                  k < i || done ? "w-6 bg-sky-300" : k === i ? "w-6 bg-violet-400" : "w-3 bg-white/15"
+                }`}
+              />
+            ))}
+          </div>
+        </div>
+
+        {done ? (
+          <div className="flex flex-col items-center gap-4 py-6 text-center">
+            <div className="grid h-16 w-16 place-items-center rounded-full bg-gradient-to-br from-sky-300 via-violet-400 to-fuchsia-300 text-[#08091a] shadow-[0_10px_40px_-8px_rgba(167,139,250,.7)]">
+              <Trophy className="h-8 w-8" />
+            </div>
+            <div>
+              <div className={`text-5xl font-extrabold tracking-tight ${GRAD_TEXT}`}>
+                {score}/{DEMO.length}
+              </div>
+              <p className="mt-2 text-slate-400">{verdict}</p>
+            </div>
+            <div className="mt-2 flex flex-wrap justify-center gap-3">
+              <Link href={ctaHref} className={`${BTN} px-6 py-3 text-[15px]`}>
+                {ctaText} <ArrowRight className="h-4 w-4" />
+              </Link>
+              <button onClick={reset} className={`${BTN_GHOST} px-5 py-3 text-[15px]`}>
+                <RotateCcw className="h-4 w-4" /> Qayta
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="mb-1 text-xs uppercase tracking-[.16em] text-slate-500">
+              {q.skill} · {i + 1}/{DEMO.length}
+            </div>
+            {q.passage && (
+              <blockquote className="mb-3 rounded-2xl border-l-2 border-violet-400/70 bg-white/[.04] px-4 py-3 text-[15px] italic text-slate-300">
+                {q.passage}
+              </blockquote>
+            )}
+            <h3 className="mb-5 text-lg font-semibold leading-snug sm:text-xl">{q.prompt}</h3>
+
+            <ul className="flex flex-col gap-2.5">
+              {q.options.map((opt, k) => {
+                const isRight = answered && k === q.answer;
+                const isWrong = answered && k === picked && k !== q.answer;
+                return (
+                  <li key={opt}>
+                    <button
+                      onClick={() => pick(k)}
+                      disabled={answered}
+                      className={`group flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left text-[15px] transition-all duration-200 ${
+                        isRight
+                          ? "border-emerald-400/60 bg-emerald-400/10 text-emerald-100"
+                          : isWrong
+                            ? "border-rose-400/60 bg-rose-400/10 text-rose-100"
+                            : answered
+                              ? "border-white/5 bg-white/[.02] text-slate-500"
+                              : "border-white/10 bg-white/[.04] text-slate-200 hover:border-sky-300/50 hover:bg-sky-300/10"
+                      }`}
+                    >
+                      <span
+                        className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg text-xs font-bold ${
+                          isRight
+                            ? "bg-emerald-400 text-[#052e1c]"
+                            : isWrong
+                              ? "bg-rose-400 text-[#3b0a14]"
+                              : "bg-white/10 text-slate-300"
+                        }`}
+                      >
+                        {isRight ? <Check className="h-4 w-4" /> : isWrong ? <X className="h-4 w-4" /> : "ABCD"[k]}
+                      </span>
+                      {opt}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <div className="mt-5 min-h-[88px]" aria-live="polite">
+              {answered && (
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <p className="flex gap-2.5 text-sm text-slate-400">
+                    <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+                    <span>
+                      <b className={picked === q.answer ? "text-emerald-300" : "text-rose-300"}>
+                        {picked === q.answer ? "To‘g‘ri! " : "Noto‘g‘ri. "}
+                      </b>
+                      {q.why}
+                    </span>
+                  </p>
+                  <button onClick={next} className={`${BTN} shrink-0 px-5 py-2.5 text-sm`}>
+                    {i + 1 >= DEMO.length ? "Natija" : "Keyingisi"} <ArrowRight className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /* ───────────── Sahifa ───────────── */
 export default function LandingPage() {
   const role = useAuthRole();
   const [scrolled, setScrolled] = useState(false);
+  const [showBar, setShowBar] = useState(false);
   const [menu, setMenu] = useState(false);
   const [ads, setAds] = useState<Ad[]>([]);
+  const [tab, setTab] = useState(0);
+  const progressRef = useRef<HTMLDivElement>(null);
 
   // token yo'q -> "Ro'yxatdan o'tish"; token bor -> rolga qarab ("Testni boshlash" / admin / o'qituvchi)
   const { href: ctaHref, text: ctaText } = role ? CTA[role] : REGISTER_CTA;
+  // Practice bo'limidagi tugma: kirgan bo'lsa testlar ro'yxatiga, aks holda ro'yxatdan o'tishga
+  const practiceHref = role ? PRACTICE_HREF : "/register";
+  const practiceText = role ? "Practice testlarni ochish" : "Ro‘yxatdan o‘tib boshlash";
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > 12);
+      setShowBar(y > 640);
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      if (progressRef.current) progressRef.current.style.transform = `scaleX(${max > 0 ? Math.min(y / max, 1) : 0})`;
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -439,16 +758,24 @@ export default function LandingPage() {
     };
   }, []);
 
+  const T = PRACTICE_TABS[tab];
+
   return (
-    <div className="min-h-screen overflow-x-clip bg-[#05060f] font-sans leading-relaxed text-slate-100 antialiased [color-scheme:dark]">
+    <div className="min-h-screen scroll-smooth overflow-x-clip bg-[#05060f] font-sans leading-relaxed text-slate-100 antialiased [color-scheme:dark]">
       {/* ============ NAVBAR ============ */}
       <header
         className={`fixed inset-x-0 top-0 z-50 border-b transition-all duration-300 ${
-          scrolled ? "border-white/10 bg-[#05060f]/70 backdrop-blur-xl" : "border-transparent"
+          scrolled ? "border-white/10 bg-[#05060f]/75 backdrop-blur-xl" : "border-transparent"
         }`}
       >
+        {/* Scroll progress */}
+        <div
+          ref={progressRef}
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 h-[2px] origin-left scale-x-0 bg-gradient-to-r from-sky-300 via-violet-400 to-fuchsia-300"
+        />
         <div className="mx-auto flex h-[68px] w-[min(1180px,100%-40px)] items-center justify-between gap-5">
-          <Link href="/" className="inline-flex items-center gap-2.5 font-semibold" aria-label="Diamond Academy">
+          <Link href="/" className="inline-flex items-center gap-2.5 whitespace-nowrap font-semibold" aria-label="Diamond Academy">
             <Gem className="h-7 w-7 text-sky-300" />
             <span>
               Diamond <b className={GRAD_TEXT}>Academy</b>
@@ -475,7 +802,7 @@ export default function LandingPage() {
             </Link>
           </nav>
 
-          <Link href={ctaHref} className={`${BTN} hidden px-[18px] py-[9px] text-sm md:inline-flex`}>
+          <Link href={ctaHref} className={`${BTN} px-[18px] py-[9px] text-sm max-md:hidden`}>
             {ctaText}
           </Link>
 
@@ -516,12 +843,14 @@ export default function LandingPage() {
         <div className="relative mx-auto grid w-[min(1180px,100%-40px)] items-center gap-12 lg:grid-cols-[1.05fr_.95fr]">
           {/* Matn */}
           <div className="flex flex-col items-start gap-6">
-            <span
-              className={`${POP} inline-flex items-center gap-2 rounded-full border border-sky-300/25 bg-sky-300/10 px-3.5 py-1.5 text-[13px] text-sky-300`}
+            <a
+              href="#practice"
+              className={`${POP} group inline-flex items-center gap-2 rounded-full border border-sky-300/25 bg-sky-300/10 px-3.5 py-1.5 text-[13px] text-sky-300 transition-colors hover:bg-sky-300/20`}
               style={{ animationDelay: "100ms" }}
             >
-              <Sparkles className="h-3.5 w-3.5" /> Yangi: Writing va Speaking uchun AI tekshiruv
-            </span>
+              <Sparkles className="h-3.5 w-3.5" /> Yangi: Practice testlar va AI tekshiruv
+              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+            </a>
 
             <h1 className="text-[clamp(2.5rem,5.6vw,4.6rem)] font-extrabold leading-[1.06] tracking-[-.03em] [perspective:600px]">
               {["Ingliz", "tilini"].map((w, i) => (
@@ -541,8 +870,8 @@ export default function LandingPage() {
             </h1>
 
             <p className={`${POP} max-w-[56ch] text-lg text-slate-400`} style={{ animationDelay: "700ms" }}>
-              Video darslar, vazifalar va haqiqiy imtihon formatidagi online{" "}
-              <b className="text-slate-100">Multilevel (CEFR)</b> testlar. Natijangizni sun’iy intellekt tahlil qilib,
+              Video darslar, vazifalar, <b className="text-slate-100">Practice testlar</b> va haqiqiy imtihon formatidagi
+              online <b className="text-slate-100">Multilevel (CEFR)</b> mock. Natijangizni sun’iy intellekt tahlil qilib,
               aniq ball va maslahat beradi.
             </p>
 
@@ -551,8 +880,8 @@ export default function LandingPage() {
                 {ctaText} <ArrowRight className="h-[18px] w-[18px]" />
                 <span className="pointer-events-none absolute -inset-0.5 animate-[dh-pulse_2.6s_infinite] rounded-full border-2 border-sky-300 opacity-0" />
               </Link>
-              <a href="#imkoniyatlar" className={`${BTN_GHOST} px-8 py-4 text-[17px]`}>
-                Imkoniyatlarni ko‘rish
+              <a href="#practice" className={`${BTN_GHOST} px-8 py-4 text-[17px]`}>
+                <Target className="h-[18px] w-[18px] text-sky-300" /> Practice testni sinash
               </a>
             </div>
 
@@ -630,7 +959,7 @@ export default function LandingPage() {
             <div className="absolute bottom-0 left-1/2 w-[min(330px,92%)] -translate-x-1/2 rounded-[20px] border border-white/10 bg-[#0c0e22]/80 p-[18px] pb-3.5 shadow-[0_30px_60px_-20px_rgba(0,0,0,.7)] backdrop-blur-2xl">
               <div className="mb-3 flex items-center justify-between text-[13px] text-slate-400">
                 <span>Namuna natija</span>
-                <b className="rounded-full bg-gradient-to-r from-sky-300 via-violet-400 to-fuchsia-300 px-3 py-0.5 text-lg text-[#08091a]">
+                <b className="rounded-full bg-violet-400 bg-gradient-to-r from-sky-300 via-violet-400 to-fuchsia-300 px-3 py-0.5 text-lg text-[#08091a]">
                   B2
                 </b>
               </div>
@@ -646,7 +975,7 @@ export default function LandingPage() {
                   <span>{name}</span>
                   <i className="block h-[7px] overflow-hidden rounded-full bg-white/10">
                     <u
-                      className="block h-full w-0 animate-[dh-fill_1.2s_cubic-bezier(.2,.8,.2,1)_forwards] rounded-full bg-gradient-to-r from-sky-300 via-violet-400 to-fuchsia-300 no-underline motion-reduce:animate-none motion-reduce:w-[var(--w)]"
+                      className="block h-full w-0 animate-[dh-fill_1.2s_cubic-bezier(.2,.8,.2,1)_forwards] rounded-full bg-violet-400 bg-gradient-to-r from-sky-300 via-violet-400 to-fuchsia-300 no-underline motion-reduce:animate-none motion-reduce:w-[var(--w)]"
                       style={{ "--w": `${(v / 75) * 100}%`, animationDelay: `${0.9 + k * 0.15}s` } as CSSProperties}
                     />
                   </i>
@@ -676,7 +1005,11 @@ export default function LandingPage() {
       <section className="mx-auto grid w-[min(1180px,100%-40px)] grid-cols-2 gap-4 pb-2.5 pt-[70px] lg:grid-cols-4 lg:gap-[18px]">
         {STATS.map((s, k) => (
           <Reveal key={s.l} delay={k * 90}>
-            <div className="h-full rounded-[20px] border border-white/10 bg-white/5 p-6 text-center">
+            <div className="relative h-full overflow-hidden rounded-[20px] border border-white/10 bg-white/5 p-6 text-center">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-sky-300/60 to-transparent"
+              />
               <strong className={`block text-4xl font-extrabold tracking-tight md:text-5xl ${GRAD_TEXT}`}>
                 <Counter to={s.n} suffix={s.s} />
               </strong>
@@ -686,8 +1019,8 @@ export default function LandingPage() {
         ))}
       </section>
 
-      {/* ============ IMKONIYATLAR ============ */}
-      <section id="imkoniyatlar" className="relative py-[70px] md:py-[100px]">
+      {/* ============ IMKONIYATLAR (bento) ============ */}
+      <section id="imkoniyatlar" className="relative scroll-mt-16 py-[70px] md:py-[100px]">
         <div className="mx-auto w-[min(1180px,100%-40px)]">
           <Reveal>
             <SectionHead
@@ -698,28 +1031,152 @@ export default function LandingPage() {
             </SectionHead>
           </Reveal>
 
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-5 md:grid-cols-6">
             {FEATURES.map((f, k) => (
-              <Reveal key={f.title} delay={(k % 3) * 100}>
-                <Tilt>
-                  <div className={CARD}>
-                    <span className={GLOW} />
-                    <IconBox icon={f.icon} />
-                    <h3 className="text-xl font-bold">{f.title}</h3>
-                    <p className="text-[15px] text-slate-400">{f.text}</p>
-                  </div>
-                </Tilt>
-              </Reveal>
+              <div key={f.title} className={f.wide ? "md:col-span-4" : "md:col-span-2"}>
+                <Reveal delay={(k % 3) * 100}>
+                  <Tilt>
+                    <div className={`${CARD} ${f.tag === "Yangi" ? "!border-violet-400/40 !from-violet-400/[.12] !to-sky-300/[.04]" : ""}`}>
+                      <span className={GLOW} />
+                      <div className="flex items-start justify-between">
+                        <IconBox icon={f.icon} />
+                        {f.tag && (
+                          <span className="rounded-full border border-sky-300/25 bg-sky-300/10 px-3 py-1 text-xs text-sky-300">
+                            {f.tag}
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="text-xl font-bold">{f.title}</h3>
+                      <p className="text-[15px] text-slate-400">{f.text}</p>
+                      {f.tag === "Yangi" && (
+                        <a
+                          href="#practice"
+                          className="mt-auto inline-flex items-center gap-1.5 pt-2 text-sm font-semibold text-sky-300 transition-colors hover:text-sky-200"
+                        >
+                          Sinab ko‘rish <ArrowRight className="h-4 w-4" />
+                        </a>
+                      )}
+                    </div>
+                  </Tilt>
+                </Reveal>
+              </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ============ MULTILEVEL ============ */}
+      {/* ============ PRACTICE TEST ============ */}
       <section
-        id="multilevel"
-        className="relative bg-gradient-to-b from-transparent via-[#0a0c1d] to-transparent py-[70px] md:py-[100px]"
+        id="practice"
+        className="relative scroll-mt-16 overflow-hidden bg-gradient-to-b from-transparent via-[#0a0c1d] to-transparent py-[70px] md:py-[100px]"
       >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-40 top-20 h-[420px] w-[420px] rounded-full bg-violet-600 opacity-20 blur-[100px]"
+        />
+        <div className="relative mx-auto w-[min(1180px,100%-40px)]">
+          <Reveal>
+            <SectionHead
+              eyebrow="Practice test"
+              sub="Bitta bo‘limni tanlang, vaqt bilan ishlang va natijani darhol ko‘ring. Zaif joyingizni aniqlab, aynan shuni mustahkamlang."
+            >
+              Har kuni <em className={`not-italic ${GRAD_TEXT}`}>mashq qiling</em>, natija o‘sadi
+            </SectionHead>
+          </Reveal>
+
+          <div className="grid items-start gap-10 lg:grid-cols-[1fr_1fr] lg:gap-14">
+            {/* Chap: bo'limlar */}
+            <Reveal>
+              <div className="flex flex-col gap-6">
+                <div role="tablist" aria-label="Practice test bo‘limlari" className="grid grid-cols-4 gap-2 rounded-2xl border border-white/10 bg-white/[.04] p-1.5">
+                  {PRACTICE_TABS.map((t, k) => {
+                    const Icon = t.icon;
+                    const on = k === tab;
+                    return (
+                      <button
+                        key={t.skill}
+                        role="tab"
+                        aria-selected={on}
+                        onClick={() => setTab(k)}
+                        className={`flex flex-col items-center gap-1.5 rounded-xl px-1 py-3 text-xs font-semibold transition-all duration-200 sm:text-sm ${
+                          on
+                            ? "bg-violet-400 bg-gradient-to-r from-sky-300 via-violet-400 to-fuchsia-300 text-[#08091a] shadow-[0_8px_24px_-8px_rgba(167,139,250,.7)]"
+                            : "text-slate-400 hover:bg-white/5 hover:text-slate-100"
+                        }`}
+                      >
+                        <Icon className="h-5 w-5" />
+                        {t.skill}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div key={T.skill} className="animate-[dh-pop_.5s_ease_forwards] rounded-3xl border border-white/10 bg-gradient-to-br from-white/[.07] to-white/[.02] p-7">
+                  <h3 className="mb-2 flex items-center gap-2.5 text-2xl font-bold">
+                    <T.icon className="h-6 w-6 text-sky-300" /> {T.skill} practice
+                  </h3>
+                  <p className="mb-5 text-slate-400">{T.lead}</p>
+                  <ul className="flex flex-col gap-3">
+                    {T.points.map((p) => (
+                      <li key={p} className="flex items-start gap-3 text-[15px]">
+                        <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-sky-300/15 text-sky-300">
+                          <Check className="h-3.5 w-3.5" />
+                        </span>
+                        {p}
+                      </li>
+                    ))}
+                  </ul>
+                  <Link href={practiceHref} className={`${BTN} mt-7 px-6 py-3 text-[15px]`}>
+                    {practiceText} <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  {PRACTICE_PERKS.map((p) => (
+                    <div key={p.title} className="flex gap-3 rounded-2xl border border-white/10 bg-white/[.03] p-4">
+                      <p.icon className="mt-0.5 h-5 w-5 shrink-0 text-violet-300" />
+                      <div>
+                        <b className="block text-sm">{p.title}</b>
+                        <span className="text-[13px] leading-snug text-slate-400">{p.text}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </Reveal>
+
+            {/* O'ng: interaktiv demo */}
+            <Reveal delay={120}>
+              <PracticeDemo ctaHref={practiceHref} ctaText={practiceText} />
+            </Reveal>
+          </div>
+
+          {/* Practice vs To'liq mock */}
+          <Reveal delay={80}>
+            <div className="mt-16 overflow-hidden rounded-3xl border border-white/10 bg-white/[.03]">
+              <div className="grid grid-cols-[.8fr_1fr_1fr] border-b border-white/10 bg-white/[.04] text-sm font-semibold">
+                <span className="p-4 text-slate-500" />
+                <span className="flex items-center gap-2 p-4 text-sky-300">
+                  <Target className="h-4 w-4" /> Practice test
+                </span>
+                <span className="flex items-center gap-2 p-4 text-violet-300">
+                  <Gem className="h-4 w-4" /> To‘liq mock
+                </span>
+              </div>
+              {COMPARE.map((r) => (
+                <div key={r.row} className="grid grid-cols-[.8fr_1fr_1fr] border-b border-white/5 text-sm last:border-0">
+                  <span className="p-4 text-slate-500">{r.row}</span>
+                  <span className="p-4">{r.practice}</span>
+                  <span className="p-4 text-slate-300">{r.full}</span>
+                </div>
+              ))}
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ============ MULTILEVEL ============ */}
+      <section id="multilevel" className="relative scroll-mt-16 py-[70px] md:py-[100px]">
         <div className="mx-auto w-[min(1180px,100%-40px)]">
           <Reveal>
             <SectionHead
@@ -749,12 +1206,33 @@ export default function LandingPage() {
             ))}
           </div>
 
+          {/* CEFR shkala */}
+          <Reveal delay={100}>
+            <div className="mt-14 rounded-3xl border border-white/10 bg-white/[.03] p-6 sm:p-8">
+              <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
+                <h3 className="text-xl font-bold">Natija qanday beriladi?</h3>
+                <span className="text-sm text-slate-400">To‘rt bo‘lim o‘rtacha balli bo‘yicha</span>
+              </div>
+              <div className="flex gap-1.5">
+                {LEVELS.map((l) => (
+                  <div key={l.lvl} className={`${l.w} min-w-0`}>
+                    <div className={`flex h-14 items-center justify-center rounded-xl bg-sky-400/50 bg-gradient-to-r ${l.cls} text-lg font-extrabold`}>
+                      {l.lvl}
+                    </div>
+                    <div className="mt-2 text-center text-sm text-slate-400">{l.range} ball</div>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-4 text-sm text-slate-500">Har bir bo‘lim 0–75 ball. 38 balldan past natija B1 dan pastga kiradi.</p>
+            </div>
+          </Reveal>
+
           <div className="mt-14 grid gap-[18px] sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map((s, k) => (
               <Reveal key={s.t} delay={k * 110}>
                 <div className="relative border-t-2 border-white/10 px-5 pb-2 pt-[22px]">
                   <span className="absolute -top-0.5 left-0 h-0.5 w-11 bg-gradient-to-r from-sky-300 to-violet-400" />
-                  <span className="mb-3 grid h-[34px] w-[34px] place-items-center rounded-full bg-gradient-to-r from-sky-300 to-violet-400 text-sm font-bold text-[#08091a]">
+                  <span className="mb-3 grid h-[34px] w-[34px] place-items-center rounded-full bg-violet-400 bg-gradient-to-r from-sky-300 to-violet-400 text-sm font-bold text-[#08091a]">
                     {k + 1}
                   </span>
                   <h4 className="mb-1.5 text-[17px] font-semibold">{s.t}</h4>
@@ -768,7 +1246,7 @@ export default function LandingPage() {
 
       {/* ============ E'LONLAR (Advertisement) ============ */}
       {ads.length > 0 && (
-        <section id="yangiliklar" className="relative py-[70px] md:py-[100px]">
+        <section id="yangiliklar" className="relative scroll-mt-16 py-[70px] md:py-[100px]">
           <div className="mx-auto w-[min(1180px,100%-40px)]">
             <Reveal>
               <SectionHead eyebrow="E‘lonlar">
@@ -785,7 +1263,7 @@ export default function LandingPage() {
       {/* ============ NARX ============ */}
       <section
         id="narx"
-        className="relative bg-gradient-to-b from-transparent via-[#0a0c1d] to-transparent py-[70px] md:py-[100px]"
+        className="relative scroll-mt-16 bg-gradient-to-b from-transparent via-[#0a0c1d] to-transparent py-[70px] md:py-[100px]"
       >
         <div className="mx-auto w-[min(1180px,100%-40px)]">
           <Reveal>
@@ -808,7 +1286,7 @@ export default function LandingPage() {
                     Markazimizda o‘qiydigan o‘quvchilar barcha testlarni cheklovsiz topshiradi.
                   </p>
                   <ul className="mt-1.5 flex flex-col gap-2.5 text-[15px]">
-                    {["To‘liq Multilevel mock", "AI Writing va Speaking", "Video darslar va vazifalar"].map((t) => (
+                    {["To‘liq Multilevel mock", "Practice testlar", "AI Writing va Speaking", "Video darslar va vazifalar"].map((t) => (
                       <li key={t} className="flex items-center gap-2.5">
                         <Check className="h-4 w-4 shrink-0 text-sky-300" /> {t}
                       </li>
@@ -841,6 +1319,31 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* ============ SAVOLLAR (FAQ) ============ */}
+      <section id="savollar" className="relative scroll-mt-16 py-[70px] md:py-[100px]">
+        <div className="mx-auto w-[min(820px,100%-40px)]">
+          <Reveal>
+            <SectionHead eyebrow="Savollar">
+              Ko‘p so‘raladigan <em className={`not-italic ${GRAD_TEXT}`}>savollar</em>
+            </SectionHead>
+          </Reveal>
+
+          <div className="flex flex-col gap-3">
+            {FAQ.map((f, k) => (
+              <Reveal key={f.q} delay={k * 60}>
+                <details className="group rounded-2xl border border-white/10 bg-white/[.03] transition-colors open:border-sky-300/30 open:bg-white/[.05]">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-5 text-left font-semibold marker:hidden [&::-webkit-details-marker]:hidden">
+                    {f.q}
+                    <ChevronDown className="h-5 w-5 shrink-0 text-sky-300 transition-transform duration-300 group-open:rotate-180" />
+                  </summary>
+                  <p className="px-5 pb-5 text-[15px] text-slate-400">{f.a}</p>
+                </details>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ============ YAKUNIY CTA ============ */}
       <section className="relative overflow-hidden border-t border-white/10 py-[120px] text-center">
         <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
@@ -854,22 +1357,45 @@ export default function LandingPage() {
               Natijangizni bugundan <em className={`not-italic ${GRAD_TEXT}`}>yaxshilang</em>
             </h2>
             <p className="text-lg text-slate-400">Ro‘yxatdan o‘ting va birinchi testni hoziroq boshlang.</p>
-            <Link href={ctaHref} className={`${BTN} px-8 py-4 text-[17px]`}>
-              {ctaText} <ArrowRight className="h-[18px] w-[18px]" />
-            </Link>
+            <div className="flex flex-wrap justify-center gap-3.5">
+              <Link href={ctaHref} className={`${BTN} px-8 py-4 text-[17px]`}>
+                {ctaText} <ArrowRight className="h-[18px] w-[18px]" />
+              </Link>
+              <a href="#practice" className={`${BTN_GHOST} px-8 py-4 text-[17px]`}>
+                <Target className="h-[18px] w-[18px] text-sky-300" /> Practice testni sinash
+              </a>
+            </div>
           </div>
         </Reveal>
       </section>
 
       {/* ============ FOOTER ============ */}
-      <footer className="border-t border-white/10 py-7 text-sm text-slate-400">
-        <div className="mx-auto flex w-[min(1180px,100%-40px)] flex-wrap items-center justify-between gap-3">
+      <footer className="border-t border-white/10 py-7 pb-24 text-sm text-slate-400 md:pb-7">
+        <div className="mx-auto flex w-[min(1180px,100%-40px)] flex-wrap items-center justify-between gap-4">
           <span className="inline-flex items-center gap-2.5 font-semibold text-slate-100">
             <Gem className="h-[22px] w-[22px] text-sky-300" /> Diamond <b className={GRAD_TEXT}>Academy</b>
           </span>
+          <nav className="flex flex-wrap gap-x-5 gap-y-2">
+            {NAV.map((l) => (
+              <a key={l.href} href={l.href} className="transition-colors hover:text-slate-100">
+                {l.label}
+              </a>
+            ))}
+          </nav>
           <span>© {new Date().getFullYear()} Diamond Academy. Barcha huquqlar himoyalangan.</span>
         </div>
       </footer>
+
+      {/* ============ MOBIL PASTKI CTA ============ */}
+      <div
+        className={`fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#05060f]/90 px-5 py-3 backdrop-blur-xl transition-transform duration-300 md:hidden ${
+          showBar ? "translate-y-0" : "translate-y-full"
+        }`}
+      >
+        <Link href={ctaHref} className={`${BTN} w-full px-6 py-3.5 text-[15px]`}>
+          {ctaText} <ArrowRight className="h-4 w-4" />
+        </Link>
+      </div>
     </div>
   );
 }

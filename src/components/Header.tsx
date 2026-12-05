@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation';
 import {
   BarChart3,
   CreditCard,
+  Dumbbell,
   FileText,
   Gem,
   Home,
@@ -40,6 +41,7 @@ const ADMIN_HOME = '/diamond-academy/admin';
 const baseItems: NavItem[] = [
   { label: 'Bosh sahifa', path: '/', icon: Home },
   { label: 'Imtihonlar', path: '/exams', icon: FileText },
+  { label: 'Practice', path: '/practice', icon: Dumbbell },
   { label: 'Natijalarim', path: '/my/attempts', icon: BarChart3 },
   { label: 'To‘lovlarim', path: '/my/payments', icon: CreditCard },
   { label: 'Kurslarim', path: '/my/courses', icon: PlayCircle },

@@ -52,6 +52,7 @@ export default function ExamsPage() {
               { value: 'ALL', label: 'Hammasi' },
               { value: 'FULL_MULTILEVEL', label: 'To‘liq Multilevel' },
               { value: 'CUSTOM', label: 'Alohida testlar' },
+              { value: 'PRACTICE', label: 'Practice' },
             ]}
           />
           <div className="relative w-full sm:w-72">

@@ -34,6 +34,8 @@ export interface ExamListItem {
   isPublished: boolean;
   archivedAt: string | null;
   durationMinutes: number | null;
+  /** Faqat PRACTICE: qaysi ko'nikma */
+  practiceSkill?: Skill | null;
   price: number;
   isFree: boolean;
   createdAt: string;
@@ -45,6 +47,8 @@ export type ExamList = Paginated<ExamListItem> & { pages: number };
 
 export interface ExamListQuery {
   type?: ExamType;
+  /** Practice testlarni ko'nikma bo'yicha filtrlash */
+  skill?: Skill;
   levelId?: string;
   search?: string;
   published?: boolean;
@@ -86,6 +90,7 @@ export interface ExamDetail {
   questions: Question[];
   archivedAt: string | null;
   durationMinutes: number | null;
+  practiceSkill?: Skill | null;
   price: number;
   isFree: boolean;
   createdById: string;

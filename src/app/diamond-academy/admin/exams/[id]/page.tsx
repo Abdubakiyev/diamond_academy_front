@@ -54,6 +54,7 @@ function Builder() {
   const archived = !!exam.archivedAt;
   const locked = exam.stats.attempts > 0;
   const custom = exam.type === 'CUSTOM';
+  const practice = exam.type === 'PRACTICE';
 
   const run = (a: 'publish' | 'unpublish' | 'archive' | 'restore', ok: string) =>
     action.mutate(
@@ -79,7 +80,7 @@ function Builder() {
     <>
       {/* holat va amallar */}
       <div className="da-fade-up mb-6 flex flex-wrap items-center gap-2">
-        <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700">{custom ? 'Alohida test' : 'Multilevel'}</span>
+        <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700">{custom ? 'Alohida test' : practice ? 'Practice' : 'Multilevel'}</span>
         <span
           className={cn(
             'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold',
@@ -150,7 +151,7 @@ function Builder() {
       <section className="da-fade-up da-delay-1 mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
           { icon: Banknote, label: 'Narx', value: exam.isFree ? 'Bepul' : formatPrice(exam.price), tone: 'bg-emerald-50 text-emerald-600' },
-          { icon: Clock, label: custom ? 'Umumiy vaqt' : 'Jami bo‘lim vaqti', value: custom ? (exam.durationMinutes ? `${exam.durationMinutes} daq` : '—') : formatMinutes(exam.sections.reduce((s, x) => s + (x.timeLimitSec ?? 0), 0)) || '—', tone: 'bg-sky-50 text-sky-600' },
+          { icon: Clock, label: practice ? 'Vaqt' : custom ? 'Umumiy vaqt' : 'Jami bo‘lim vaqti', value: practice ? 'Cheklovsiz' : custom ? (exam.durationMinutes ? `${exam.durationMinutes} daq` : '—') : formatMinutes(exam.sections.reduce((s, x) => s + (x.timeLimitSec ?? 0), 0)) || '—', tone: 'bg-sky-50 text-sky-600' },
           { icon: Users, label: 'Urinishlar', value: String(exam.stats.attempts), tone: 'bg-indigo-50 text-indigo-600' },
           { icon: Layers3, label: 'To‘lovlar', value: String(exam.stats.payments), tone: 'bg-amber-50 text-amber-600' },
         ].map((c) => (
@@ -181,7 +182,7 @@ function Builder() {
         </div>
 
         {exam.sections.length === 0 ? (
-          <EmptyState icon={Layers3} title="Hali bo‘lim yo‘q" description="Alohida testga kamida bitta bo‘lim qo‘shing." />
+          <EmptyState icon={Layers3} title="Hali bo‘lim yo‘q" description={practice ? 'Practice testda aynan bitta bo‘lim bo‘lishi kerak.' : 'Alohida testga kamida bitta bo‘lim qo‘shing.'} />
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
             {exam.sections.map((s) => {
@@ -228,7 +229,7 @@ function Builder() {
                       >
                         Partlar <ArrowRight className="h-4 w-4" />
                       </Link>
-                      <button onClick={() => sectionModal.openEdit(s)} className="rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-600 hover:bg-gray-50" aria-label="Sozlamalar">
+                      <button onClick={() => sectionModal.openEdit(s, practice)} className="rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-600 hover:bg-gray-50" aria-label="Sozlamalar">
                         <Pencil className="h-4 w-4" />
                       </button>
                     </div>
@@ -295,3 +296,4 @@ export default function AdminExamPage() {
     </AdminShell>
   );
 }
+

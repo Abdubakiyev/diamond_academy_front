@@ -14,6 +14,7 @@ import type { TfngValue } from '../../features/types/question';
 
 interface Props {
   attemptId: string;
+  practice?: boolean;
   q: SessionQuestion;
   part: SessionPart;
   answer?: AnswerDraft;
@@ -32,7 +33,7 @@ const hasTextSelection = () => {
   return !!s && !s.isCollapsed && s.toString().length > 0;
 };
 
-export default function QuestionRenderer({ attemptId, q, part, answer, onChange, flagged, onFlag, onBusy }: Props) {
+export default function QuestionRenderer({ attemptId, practice = false, q, part, answer, onChange, flagged, onFlag, onBusy }: Props) {
   const images = q.media.filter((m) => m.kind === 'IMAGE' && m.url);
   const answered = isAnswered(q, answer);
   const longForm = q.type === 'WRITING_PROMPT' || q.type === 'SPEAKING_PROMPT';
@@ -173,6 +174,7 @@ export default function QuestionRenderer({ attemptId, q, part, answer, onChange,
               prepSec={q.prepTimeSec ?? part.prepTimeSec}
               answerSec={q.answerTimeSec ?? part.answerTimeSec}
               saved={!!answer?.audioKey || !!answer?.hasAudio}
+              practice={practice}
               onDone={(key, durationSec) => onChange({ audioKey: key, durationSec, hasAudio: true })}
               onBusy={(b) => onBusy(q.id, b)}
             />

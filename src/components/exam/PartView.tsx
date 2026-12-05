@@ -8,6 +8,8 @@ import type { AnswerDraft, SessionPart } from '../../features/types/exam-session
 
 interface Props {
   attemptId: string;
+  /** Practice: Speaking yozuvi avval tinglanadi, keyin yuboriladi */
+  practice?: boolean;
   part: SessionPart;
   answers: Record<string, AnswerDraft>;
   onAnswer: (questionId: string, patch: AnswerDraft) => void;
@@ -16,7 +18,7 @@ interface Props {
   onBusy: (questionId: string, busy: boolean) => void;
 }
 
-export default function PartView({ attemptId, part, answers, onAnswer, flags, onFlag, onBusy }: Props) {
+export default function PartView({ attemptId, practice = false, part, answers, onAnswer, flags, onFlag, onBusy }: Props) {
   const hasPassage = !!part.passageText;
 
   // Faqat Listening / Reading: Writing va Speaking partlarida belgilash yo'q
@@ -29,6 +31,7 @@ export default function PartView({ attemptId, part, answers, onAnswer, flags, on
         <QuestionRenderer
           key={q.id}
           attemptId={attemptId}
+          practice={practice}
           q={q}
           part={part}
           answer={answers[q.id]}

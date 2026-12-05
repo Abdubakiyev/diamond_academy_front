@@ -3,18 +3,52 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { ArrowLeft, ListChecks, Sparkles, Trophy } from 'lucide-react';
+import { ArrowLeft, ListChecks, RotateCcw, Sparkles, Trophy } from 'lucide-react';
 import PageShell from '../../../../components/PageShell';
 import Segmented from '../../../../components/admin/Segmented';
 import ResultSummary from '../../../../components/exam/ResultSummary';
+import PracticeSummary from '../../../../components/exam/PracticeSummary';
 import ReviewList from '../../../../components/exam/ReviewList';
 import AiFeedbackCard from '../../../../components/exam/AiFeedbackCard';
 import Spinner from '../../../../components/ui/Spinner';
 import EmptyState from '../../../../components/ui/EmptyState';
 import { useResult } from '../../../../features/hooks/useExamResult';
 import { getErrorStatus, handleApiError } from '../../../../features/api/api';
+import type { ExamResult } from '../../../../features/types/exam-result';
 
 type Tab = 'SUMMARY' | 'REVIEW' | 'AI';
+
+/** Practice: bitta ko'nikma. Listening/Reading: xato savollar + to'g'ri javob; Writing/Speaking: AI fikri. */
+function PracticeResult({ result }: { result: ExamResult }) {
+  const skill = result.sections[0]?.skill;
+  const objective = skill === 'LISTENING' || skill === 'READING';
+  const again = result.exam.id;
+  return (
+    <div className="space-y-6">
+      <PracticeSummary result={result} />
+
+      {objective ? (
+        <ReviewList review={result.review} sections={result.sections} defaultFilter="WRONG" />
+      ) : result.evaluations.length === 0 ? (
+        <EmptyState icon={Trophy} title={result.pending ? 'Tekshirilmoqda' : 'Javob topshirilmagan'} description={result.pending ? 'AI javobingizni baholamoqda, natija shu yerda paydo bo‘ladi.' : 'Bu urinishda baholanadigan javob yo‘q.'} />
+      ) : (
+        <div className="space-y-4">
+          {[...result.evaluations]
+            .sort((a, b) => a.questionNumber - b.questionNumber)
+            .map((ev) => (
+              <AiFeedbackCard key={ev.questionId} ev={ev} />
+            ))}
+        </div>
+      )}
+
+      <div className="text-center">
+        <Link href={`/exams/${again}`} className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500">
+          <RotateCcw className="h-4 w-4" /> Qayta urinish
+        </Link>
+      </div>
+    </div>
+  );
+}
 
 export default function ResultPage() {
   const { attemptId } = useParams<{ attemptId: string }>();
@@ -45,6 +79,9 @@ export default function ResultPage() {
             )}
           </div>
         ) : (
+          data.mode === 'PRACTICE' ? (
+            <PracticeResult result={data} />
+          ) : (
           <>
             <ResultSummary result={data} />
 
@@ -98,6 +135,7 @@ export default function ResultPage() {
                 </div>
               ))}
           </>
+          )
         )}
       </div>
     </PageShell>

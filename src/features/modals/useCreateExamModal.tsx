@@ -14,6 +14,12 @@ import { ADMIN_HOME } from '../../lib/config';
 import { cn } from '../../lib/format';
 import type { ExamType, Skill } from '../types/common';
 
+const HINTS: Record<ExamType, string> = {
+  FULL_MULTILEVEL: '4 ta bo‘lim (Listening, Reading, Writing, Speaking) avtomatik yaratiladi.',
+  CUSTOM: 'Bo‘limlarni o‘zingiz tanlaysiz va umumiy vaqtni belgilaysiz.',
+  PRACTICE: 'Aynan bitta ko‘nikma bo‘yicha mashq testi: vaqt chegarasi yo‘q, o‘quvchi istalgan payt yakunlaydi.',
+};
+
 function Content({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const { data: levels } = useLevelOptions();
@@ -28,7 +34,13 @@ function Content({ onClose }: { onClose: () => void }) {
   const [skills, setSkills] = useState<Skill[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  const toggleSkill = (s: Skill) => setSkills((p) => (p.includes(s) ? p.filter((x) => x !== s) : [...p, s]));
+  const changeType = (t: ExamType) => {
+    setType(t);
+    setSkills([]); // CUSTOM: ko'p bo'lim, PRACTICE: bitta, shuning uchun tanlov tozalanadi
+  };
+
+  const toggleSkill = (s: Skill) =>
+    setSkills((p) => (type === 'PRACTICE' ? [s] : p.includes(s) ? p.filter((x) => x !== s) : [...p, s]));
 
   const submit = () => {
     if (!title.trim()) return setError('Imtihon nomini kiriting');
@@ -38,6 +50,7 @@ function Content({ onClose }: { onClose: () => void }) {
       if (!minutes || Number(minutes) < 1) return setError('Umumiy vaqtni (daqiqa) kiriting');
       if (skills.length === 0) return setError('Kamida bitta bo‘lim tanlang');
     }
+    if (type === 'PRACTICE' && skills.length !== 1) return setError('Practice test uchun bitta ko‘nikmani tanlang');
     setError(null);
 
     create.mutate(
@@ -48,6 +61,7 @@ function Content({ onClose }: { onClose: () => void }) {
         levelId: levelId || undefined,
         price: priceNum,
         ...(type === 'CUSTOM' ? { durationMinutes: Number(minutes), skills } : {}),
+        ...(type === 'PRACTICE' ? { skills } : {}),
       },
       {
         onSuccess: (exam) => {
@@ -59,6 +73,33 @@ function Content({ onClose }: { onClose: () => void }) {
       },
     );
   };
+
+  const skillPicker = (
+    <div>
+      <p className="mb-1.5 text-sm font-medium text-gray-700">
+        {type === 'PRACTICE' ? 'Ko‘nikma' : 'Bo‘limlar'} <span className="text-red-500">*</span>
+      </p>
+      <div className="grid grid-cols-2 gap-2">
+        {SKILL_ORDER.map((s) => {
+          const meta = SKILL_META[s];
+          const on = skills.includes(s);
+          return (
+            <button
+              key={s}
+              type="button"
+              onClick={() => toggleSkill(s)}
+              className={cn(
+                'flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium transition',
+                on ? 'border-indigo-400 bg-indigo-50 text-indigo-700 ring-2 ring-indigo-200' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50',
+              )}
+            >
+              <meta.icon className="h-4 w-4" /> {meta.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 
   return (
     <ModalShell
@@ -75,17 +116,14 @@ function Content({ onClose }: { onClose: () => void }) {
     >
       <Segmented
         value={type}
-        onChange={setType}
+        onChange={changeType}
         options={[
           { value: 'FULL_MULTILEVEL', label: 'To‘liq Multilevel' },
           { value: 'CUSTOM', label: 'Alohida test' },
+          { value: 'PRACTICE', label: 'Practice' },
         ]}
       />
-      <p className="-mt-2 text-xs text-gray-500">
-        {type === 'FULL_MULTILEVEL'
-          ? '4 ta bo‘lim (Listening, Reading, Writing, Speaking) avtomatik yaratiladi.'
-          : 'Bo‘limlarni o‘zingiz tanlaysiz va umumiy vaqtni belgilaysiz.'}
-      </p>
+      <p className="-mt-2 text-xs text-gray-500">{HINTS[type]}</p>
 
       <Field label="Nomi" required>
         <TextInput icon={Heading} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Masalan: Multilevel Mock #1" maxLength={200} autoFocus />
@@ -112,36 +150,12 @@ function Content({ onClose }: { onClose: () => void }) {
       </div>
 
       {type === 'CUSTOM' && (
-        <>
-          <Field label="Umumiy vaqt (daqiqa)" required>
-            <TextInput icon={Clock} type="number" min={1} max={600} value={minutes} onChange={(e) => setMinutes(e.target.value)} />
-          </Field>
-          <div>
-            <p className="mb-1.5 text-sm font-medium text-gray-700">
-              Bo‘limlar <span className="text-red-500">*</span>
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              {SKILL_ORDER.map((s) => {
-                const meta = SKILL_META[s];
-                const on = skills.includes(s);
-                return (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => toggleSkill(s)}
-                    className={cn(
-                      'flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium transition',
-                      on ? 'border-indigo-400 bg-indigo-50 text-indigo-700 ring-2 ring-indigo-200' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50',
-                    )}
-                  >
-                    <meta.icon className="h-4 w-4" /> {meta.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </>
+        <Field label="Umumiy vaqt (daqiqa)" required>
+          <TextInput icon={Clock} type="number" min={1} max={600} value={minutes} onChange={(e) => setMinutes(e.target.value)} />
+        </Field>
       )}
+
+      {type !== 'FULL_MULTILEVEL' && skillPicker}
     </ModalShell>
   );
 }

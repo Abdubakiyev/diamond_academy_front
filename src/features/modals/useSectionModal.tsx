@@ -58,7 +58,7 @@ function CreateForm({ examId, available, onClose }: { examId: string; available:
   );
 }
 
-function EditForm({ section, onClose }: { section: ExamSection; onClose: () => void }) {
+function EditForm({ section, practice, onClose }: { section: ExamSection; practice: boolean; onClose: () => void }) {
   const update = useUpdateSection();
   const [title, setTitle] = useState(section.title ?? '');
   const [instructions, setInstructions] = useState(section.instructions ?? '');
@@ -67,15 +67,16 @@ function EditForm({ section, onClose }: { section: ExamSection; onClose: () => v
   const [error, setError] = useState<string | null>(null);
 
   const submit = () => {
-    const sec = minutes ? Math.round(Number(minutes) * 60) : null;
+    // Practice: vaqt chegarasi yo'q, maydon yuborilmaydi
+    const sec = practice ? null : minutes ? Math.round(Number(minutes) * 60) : null;
     const max = Number(maxScore);
-    if (sec !== null && sec < 30) return setError('Vaqt kamida 30 soniya (0.5 daqiqa) bo‘lishi kerak');
+    if (!practice && sec !== null && sec < 30) return setError('Vaqt kamida 30 soniya (0.5 daqiqa) bo‘lishi kerak');
     if (Number.isNaN(max) || max < 1 || max > 75) return setError('Maksimal ball 1 dan 75 gacha bo‘lishi kerak');
     setError(null);
     update.mutate(
       {
         sectionId: section.id,
-        input: { title: title.trim() || null, instructions: instructions.trim() || null, timeLimitSec: sec, maxScore: max },
+        input: { title: title.trim() || null, instructions: instructions.trim() || null, ...(practice ? {} : { timeLimitSec: sec }), maxScore: max },
       },
       {
         onSuccess: () => {
@@ -106,9 +107,11 @@ function EditForm({ section, onClose }: { section: ExamSection; onClose: () => v
         <TextAreaInput rows={4} value={instructions} onChange={(e) => setInstructions(e.target.value)} maxLength={5000} />
       </Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Vaqt (daqiqa)">
-          <TextInput icon={Clock} type="number" min={0.5} step={0.5} value={minutes} onChange={(e) => setMinutes(e.target.value)} />
-        </Field>
+        {!practice && (
+          <Field label="Vaqt (daqiqa)">
+            <TextInput icon={Clock} type="number" min={0.5} step={0.5} value={minutes} onChange={(e) => setMinutes(e.target.value)} />
+          </Field>
+        )}
         <Field label="Maksimal ball">
           <TextInput icon={Hash} type="number" min={1} max={75} value={maxScore} onChange={(e) => setMaxScore(e.target.value)} />
         </Field>
@@ -117,7 +120,7 @@ function EditForm({ section, onClose }: { section: ExamSection; onClose: () => v
   );
 }
 
-type State = { type: 'create'; examId: string; available: Skill[] } | { type: 'edit'; section: ExamSection } | null;
+type State = { type: 'create'; examId: string; available: Skill[] } | { type: 'edit'; section: ExamSection; practice: boolean } | null;
 
 export function useSectionModal() {
   const [state, setState] = useState<State>(null);
@@ -129,12 +132,13 @@ export function useSectionModal() {
       if (available.length === 0) return toast.error('Barcha bo‘limlar allaqachon qo‘shilgan');
       setState({ type: 'create', examId, available });
     },
-    openEdit: (section: ExamSection) => setState({ type: 'edit', section }),
+    /** practice = true bo'lsa vaqt maydoni ko'rsatilmaydi */
+    openEdit: (section: ExamSection, practice = false) => setState({ type: 'edit', section, practice }),
     modal:
       state?.type === 'create' ? (
         <CreateForm examId={state.examId} available={state.available} onClose={close} />
       ) : state?.type === 'edit' ? (
-        <EditForm key={state.section.id} section={state.section} onClose={close} />
+        <EditForm key={state.section.id} section={state.section} practice={state.practice} onClose={close} />
       ) : null,
   };
 }

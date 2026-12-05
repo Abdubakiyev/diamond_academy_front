@@ -1,13 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Loader2, Mic, RotateCcw, SkipForward, Square } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Loader2, Mic, RotateCcw, Send, SkipForward, Square } from 'lucide-react';
 import { useUpload } from '../../features/hooks/useUpload';
 import { handleApiError } from '../../features/api/api';
 import { formatClock } from '../../lib/exam-session';
 import { cn } from '../../lib/format';
 
-type Phase = 'idle' | 'prep' | 'recording' | 'uploading' | 'done' | 'error';
+type Phase = 'idle' | 'prep' | 'recording' | 'review' | 'uploading' | 'done' | 'error';
 
 const pickMime = () => {
   if (typeof MediaRecorder === 'undefined') return '';
@@ -16,11 +16,16 @@ const pickMime = () => {
 
 const extFor = (mime: string) => (mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm');
 
+/**
+ * Mock: yozib bo'lingach avtomatik yuklanadi (qayta yozish: eskisini almashtiradi).
+ * Practice: yozib bo'lingach avval tinglanadi, keyin "Yuborish" yoki "Qayta yozish" tanlanadi. Tayyorlanish taymeri yo'q.
+ */
 export default function SpeakingRecorder({
   number,
   prepSec,
   answerSec,
   saved,
+  practice = false,
   onDone,
   onBusy,
 }: {
@@ -29,6 +34,7 @@ export default function SpeakingRecorder({
   answerSec: number | null;
   /** Serverda yoki shu seansda allaqachon yozilgan */
   saved: boolean;
+  practice?: boolean;
   onDone: (key: string, durationSec: number) => void;
   onBusy: (busy: boolean) => void;
 }) {
@@ -112,7 +118,9 @@ export default function SpeakingRecorder({
       const blob = new Blob(chunks.current, { type });
       const duration = Math.min(3600, Math.max(1, Math.round((Date.now() - startedAt.current) / 1000)));
       setLocalUrl(URL.createObjectURL(blob));
-      void send(blob, duration, type);
+      pending.current = { blob, duration, mime: type };
+      if (practice) setPhase('review'); // avval tinglaydi, keyin yuboradi
+      else void send(blob, duration, type);
     };
     startedAt.current = Date.now();
     rec.start(1000);
@@ -123,7 +131,7 @@ export default function SpeakingRecorder({
       setLeft(rem);
       if (rem <= 0 && rec.state !== 'inactive') rec.stop();
     }, 250);
-  }, [limit, send]);
+  }, [limit, send, practice]);
 
   const begin = async () => {
     setError(null);
@@ -134,7 +142,7 @@ export default function SpeakingRecorder({
       setPhase('error');
       return;
     }
-    if (prepSec && prepSec > 0) {
+    if (!practice && prepSec && prepSec > 0) {
       setPhase('prep');
       const until = Date.now() + prepSec * 1000;
       setLeft(prepSec);
@@ -153,6 +161,14 @@ export default function SpeakingRecorder({
     if (recorder.current && recorder.current.state !== 'inactive') recorder.current.stop();
   };
 
+  /** Yozuvni tashlab, qaytadan yozishga tayyorlanadi */
+  const reset = () => {
+    pending.current = null;
+    setLocalUrl(null);
+    setError(null);
+    setPhase('idle');
+  };
+
   return (
     <div className="rounded-2xl border border-sky-100 bg-gradient-to-br from-sky-50 to-indigo-50 p-4">
       {phase === 'idle' && (
@@ -161,7 +177,8 @@ export default function SpeakingRecorder({
             <Mic className="h-4 w-4" /> Yozishni boshlash
           </button>
           <span className="text-xs text-gray-500">
-            {prepSec ? `Tayyorlanish ${prepSec} soniya, ` : ''}javob vaqti {formatClock(limit)}
+            {!practice && prepSec ? `Tayyorlanish ${prepSec} soniya, ` : ''}javob vaqti {formatClock(limit)}
+            {practice && ' · yozgach tinglab ko‘rib, yuborasiz yoki qayta yozasiz'}
           </span>
         </div>
       )}
@@ -195,6 +212,25 @@ export default function SpeakingRecorder({
         </div>
       )}
 
+      {phase === 'review' && (
+        <div className="space-y-3">
+          <p className="text-sm font-semibold text-indigo-700">Yozuvni tinglab ko‘ring</p>
+          {localUrl && <audio controls src={localUrl} className="w-full" />}
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => pending.current && void send(pending.current.blob, pending.current.duration, pending.current.mime)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white shadow-md shadow-emerald-500/25 hover:bg-emerald-500 active:scale-95"
+            >
+              <Send className="h-4 w-4" /> Yuborish
+            </button>
+            <button type="button" onClick={reset} className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-gray-700 ring-1 ring-gray-200 hover:bg-gray-50 active:scale-95">
+              <RotateCcw className="h-4 w-4" /> Qayta yozish
+            </button>
+          </div>
+        </div>
+      )}
+
       {phase === 'uploading' && (
         <p className="inline-flex items-center gap-2 text-sm font-medium text-indigo-700">
           <Loader2 className="h-4 w-4 animate-spin" /> Yuklanmoqda... sahifani yopmang
@@ -207,14 +243,7 @@ export default function SpeakingRecorder({
             <CheckCircle2 className="h-4 w-4" /> Javob yozilgan va saqlangan
           </p>
           {localUrl && <audio controls src={localUrl} className="w-full" />}
-          <button
-            type="button"
-            onClick={() => {
-              setLocalUrl(null);
-              setPhase('idle');
-            }}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-gray-600 ring-1 ring-gray-200 hover:bg-gray-50"
-          >
+          <button type="button" onClick={reset} className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-gray-600 ring-1 ring-gray-200 hover:bg-gray-50">
             <RotateCcw className="h-3.5 w-3.5" /> Qayta yozish
           </button>
         </div>
@@ -231,7 +260,7 @@ export default function SpeakingRecorder({
                 Qayta yuklash
               </button>
             )}
-            <button type="button" onClick={() => setPhase('idle')} className="rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-gray-600 ring-1 ring-gray-200 hover:bg-gray-50">
+            <button type="button" onClick={reset} className="rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-gray-600 ring-1 ring-gray-200 hover:bg-gray-50">
               Qaytadan yozish
             </button>
           </div>

@@ -1,5 +1,5 @@
-import type { AttemptStatus, Paginated, Skill } from './common';
-import type { ExamAttemptListItem } from './exam-attempt';
+import type { AttemptStatus, ExamType, Paginated, Skill } from './common';
+import type { AttemptMode, ExamAttemptListItem } from './exam-attempt';
 import type { QuestionType } from './question';
 
 export type CefrLevel = 'BELOW_B1' | 'B1' | 'B2' | 'C1';
@@ -73,14 +73,25 @@ export interface ResultEvaluation {
   transcript: string | null;
 }
 
+/** Practice (Listening / Reading): savollar bo'yicha hisob */
+export interface ResultCounts {
+  total: number;
+  correct: number;
+  wrong: number;
+  unanswered: number;
+}
+
 /** GET /exam-attempt/:id/result */
 export interface ExamResult {
   attemptId: string;
+  /** PRACTICE: umumiy ball va CEFR yo'q, summary bor */
+  mode: AttemptMode;
+  summary?: ResultCounts | null;
   status: AttemptStatus;
   /** Writing / Speaking hali tekshirilmoqda */
   pending: boolean;
   user?: { id: string; name: string; phone: string };
-  exam: { id: string; title: string; type: 'FULL_MULTILEVEL' | 'CUSTOM' };
+  exam: { id: string; title: string; type: ExamType };
   startedAt: string;
   finishedAt: string | null;
   scores: ResultScores;

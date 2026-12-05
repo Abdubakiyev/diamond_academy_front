@@ -65,8 +65,16 @@ function Row({ q }: { q: ReviewQuestion }) {
   );
 }
 
-export default function ReviewList({ review, sections }: { review: ReviewSection[]; sections: ResultSection[] }) {
-  const [filter, setFilter] = useState<Filter>('ALL');
+export default function ReviewList({
+  review,
+  sections,
+  defaultFilter = 'ALL',
+}: {
+  review: ReviewSection[];
+  sections: ResultSection[];
+  defaultFilter?: Filter;
+}) {
+  const [filter, setFilter] = useState<Filter>(defaultFilter);
   const [closed, setClosed] = useState<Set<string>>(new Set());
 
   if (review.length === 0) return <p className="rounded-2xl bg-white p-6 text-center text-sm text-gray-500 shadow-sm ring-1 ring-gray-100">Listening / Reading tahlili yo‘q.</p>;

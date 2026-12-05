@@ -54,21 +54,22 @@ export default function ExamDetailPage() {
     );
   }
 
+  const practice = exam.type === 'PRACTICE';
   const totalQuestions = exam.sections.reduce((s, x) => s + x.questionCount, 0);
   const pending = !!access?.pendingPaymentId && !access.canStart;
 
   return (
     <PageShell>
       <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-        <Link href="/exams" className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-gray-500 hover:text-indigo-600">
-          <ChevronLeft className="h-4 w-4" /> Imtihonlar
+        <Link href={practice ? '/practice' : '/exams'} className="mb-4 inline-flex items-center gap-1 text-sm font-medium text-gray-500 hover:text-indigo-600">
+          <ChevronLeft className="h-4 w-4" /> {practice ? 'Practice testlar' : 'Imtihonlar'}
         </Link>
 
         <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
           {/* Chap: ma'lumot */}
           <div className="space-y-5">
             <div className="da-fade-up rounded-2xl bg-gradient-to-br from-indigo-600 via-blue-600 to-sky-500 p-6 text-white shadow-lg">
-              <span className="rounded-full bg-white/20 px-2.5 py-1 text-xs font-semibold">{exam.type === 'FULL_MULTILEVEL' ? 'To‘liq Multilevel' : 'Alohida test'}</span>
+              <span className="rounded-full bg-white/20 px-2.5 py-1 text-xs font-semibold">{exam.type === 'FULL_MULTILEVEL' ? 'To‘liq Multilevel' : practice ? 'Practice' : 'Alohida test'}</span>
               <h1 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">{exam.title}</h1>
               {exam.description && <p className="mt-2 text-white/85">{exam.description}</p>}
               <div className="mt-4 flex flex-wrap gap-4 text-sm text-white/90">
@@ -100,7 +101,7 @@ export default function ExamDetailPage() {
                         </p>
                         <p className="text-xs text-gray-500">
                           {s.partCount} part · {s.questionCount} savol
-                          {s.timeLimitSec ? ` · ${Math.round(s.timeLimitSec / 60)} daqiqa` : ''}
+                          {s.timeLimitSec && !practice ? ` · ${Math.round(s.timeLimitSec / 60)} daqiqa` : ''}
                         </p>
                       </div>
                     </li>
@@ -113,12 +114,21 @@ export default function ExamDetailPage() {
               <h2 className="mb-2 flex items-center gap-2 font-semibold text-gray-900">
                 <ShieldCheck className="h-4 w-4 text-indigo-500" /> Qoidalar
               </h2>
-              <ul className="list-inside list-disc space-y-1">
-                <li>Bo‘limlar ketma-ket topshiriladi, har birining alohida vaqti bor.</li>
-                <li>Vaqt serverda hisoblanadi: sahifani yangilash yoki yopish taymerni to‘xtatmaydi.</li>
-                <li>Javoblaringiz avtomatik saqlanadi. Internet uzilsa, qaytib kirib davom ettirasiz.</li>
-                <li>Listening audiosi cheklangan marta eshitiladi, Writing va Speaking AI orqali baholanadi.</li>
-              </ul>
+              {practice ? (
+                <ul className="list-inside list-disc space-y-1">
+                  <li>Vaqt chegarasi yo‘q: istalgan payt testni yakunlashingiz mumkin.</li>
+                  <li>Listening: audioni to‘xtatish, orqaga qaytarish, tezligini o‘zgartirish va cheksiz qayta eshitish mumkin.</li>
+                  <li>Speaking: yozuvni tinglab ko‘rib, qayta yozish yoki yuborish mumkin.</li>
+                  <li>Natijada qaysi savollar xato bo‘lgani va to‘g‘ri javob ko‘rsatiladi. Writing va Speaking AI orqali baholanadi.</li>
+                </ul>
+              ) : (
+                <ul className="list-inside list-disc space-y-1">
+                  <li>Bo‘limlar ketma-ket topshiriladi, har birining alohida vaqti bor.</li>
+                  <li>Vaqt serverda hisoblanadi: sahifani yangilash yoki yopish taymerni to‘xtatmaydi.</li>
+                  <li>Javoblaringiz avtomatik saqlanadi. Internet uzilsa, qaytib kirib davom ettirasiz.</li>
+                  <li>Listening audiosi cheklangan marta eshitiladi, Writing va Speaking AI orqali baholanadi.</li>
+                </ul>
+              )}
             </section>
           </div>
 
@@ -155,7 +165,7 @@ export default function ExamDetailPage() {
                       disabled={start.isPending}
                       className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-3 text-sm font-bold text-white shadow-md shadow-emerald-500/25 transition hover:brightness-105 active:scale-95 disabled:opacity-60"
                     >
-                      {start.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <PlayCircle className="h-5 w-5" />} Imtihonni boshlash
+                      {start.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <PlayCircle className="h-5 w-5" />} {practice ? 'Mashqni boshlash' : 'Imtihonni boshlash'}
                     </button>
                   ) : (
                     <button

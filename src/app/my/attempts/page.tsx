@@ -14,6 +14,7 @@ import { handleApiError } from '../../../features/api/api';
 import { cefrLabel, fmtScore } from '../../../lib/exam-result';
 import { STATE_META } from '../../../lib/exam-session';
 import { fmtDateTime } from '../../../lib/payment';
+import { SKILL_META } from '../../../lib/exam-rules';
 import { cn } from '../../../lib/format';
 import type { AttemptStatus } from '../../../features/types/common';
 
@@ -59,11 +60,22 @@ export default function MyAttemptsPage() {
                 {data.items.map((a) => {
                   const st = STATE_META[a.status];
                   const active = a.status === 'IN_PROGRESS';
+                  const practice = a.mode === 'PRACTICE';
+                  const pSkill = a.exam.practiceSkill ? SKILL_META[a.exam.practiceSkill] : null;
+                  const pScore =
+                    a.exam.practiceSkill === 'LISTENING' ? a.listeningScore : a.exam.practiceSkill === 'READING' ? a.readingScore : a.exam.practiceSkill === 'WRITING' ? a.writingScore : a.speakingScore;
                   return (
                     <li key={a.id} className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="truncate font-semibold text-gray-900">{a.exam.title}</p>
+                          <p className="flex items-center gap-2 truncate font-semibold text-gray-900">
+                            {a.exam.title}
+                            {practice && (
+                              <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-200">
+                                Practice{pSkill ? ` · ${pSkill.label}` : ''}
+                              </span>
+                            )}
+                          </p>
                           <p className="mt-0.5 text-xs text-gray-500">{fmtDateTime(a.startedAt)}</p>
                         </div>
                         <div className="flex items-center gap-3">
@@ -77,7 +89,15 @@ export default function MyAttemptsPage() {
                         </div>
                       </div>
 
-                      {!active && (
+                      {!active && practice && (
+                        <div className="mt-3 flex items-center gap-2 border-t border-gray-50 pt-3 text-xs">
+                          <span className="rounded-lg bg-gray-50 px-2 py-1 font-medium text-gray-600">
+                            {pSkill?.label ?? 'Ball'}: <b className="tabular-nums text-gray-900">{fmtScore(pScore)}</b> / 75
+                          </span>
+                        </div>
+                      )}
+
+                      {!active && !practice && (
                         <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-gray-50 pt-3 text-xs">
                           {(
                             [
