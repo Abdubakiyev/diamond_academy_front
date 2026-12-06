@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Fragment,
   useCallback,
   useEffect,
   useRef,
@@ -8,6 +9,7 @@ import {
   useSyncExternalStore,
   type CSSProperties,
   type MouseEvent,
+  type PointerEvent,
   type ReactNode,
 } from "react";
 import Link from "next/link";
@@ -40,6 +42,7 @@ import {
 /* ============================================================================
    DIAMOND ACADEMY — bosh sahifa ( "/" )
    Tailwind + lucide-react. Animatsiya keyframe'lari globals.css da (dh-keyframes.css).
+   3D: haqiqiy hajmli olmos (CSS 3D), sichqoncha/scroll parallaksi, shisha kartalar.
    Yangi: Practice test bo'limi (interaktiv mini-test), bento imkoniyatlar,
    CEFR shkala, FAQ, scroll progress, mobil pastki CTA.
    ============================================================================ */
@@ -99,7 +102,7 @@ const CTA: Record<Role, { href: string; text: string }> = {
 };
 
 /** Practice testlar ro'yxati sahifasi (foydalanuvchi uchun testlar) */
-const PRACTICE_HREF = "/exams";
+const PRACTICE_HREF = "/practice";
 
 /* ───────────── Reklamalar (Advertisement) ─────────────
    MUHIM: endpoint manzilini o'zingizning backend yo'lingizga moslang.
@@ -128,6 +131,37 @@ async function fetchActiveAds(): Promise<Ad[]> {
   }
 }
 
+/* 3D olmos, shisha kartalar va soya uchun stillar */
+const DH3_CSS = `/* ===== 3D olmos ===== */
+.dh3-scene{perspective:1100px;perspective-origin:50% 38%}
+.dh3-tilt{transform-style:preserve-3d;transform:rotateX(calc(-24deg + var(--py,0) * -14deg)) rotateY(calc(var(--px,0) * 28deg));transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.dh3-spin{position:relative;width:0;height:0;transform-style:preserve-3d;animation:dh3-spin 16s linear infinite}
+.dh3-f{position:absolute;left:50%;top:50%;transform-style:flat;animation:dh3-lit 16s linear infinite;will-change:filter}
+.dh3-f>i{position:absolute;inset:0;display:block}
+.dh3-crown{backface-visibility:hidden}
+.dh3-pav{backface-visibility:visible}
+.dh3-girdle{backface-visibility:hidden;background:linear-gradient(180deg,#e9e5ff,#8b8fe8 55%,#5b4bc4);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.55)}
+.dh3-table{background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.98),rgba(207,232,255,.9) 38%,rgba(150,160,255,.85) 100%),repeating-conic-gradient(from 22.5deg,rgba(255,255,255,.35) 0 22.5deg,rgba(120,130,255,.25) 22.5deg 45deg);background-blend-mode:normal,overlay;box-shadow:inset 0 0 40px rgba(255,255,255,.55);backface-visibility:visible}
+/* uchburchak ranglari: yoritilgan tomondan soyaga */
+.dh3-a{background:linear-gradient(170deg,#eaf6ff 0%,#a9d4ff 40%,#6c8cf0 100%)}
+.dh3-b{background:linear-gradient(170deg,#c9d7ff 0%,#8f9bf5 55%,#5b5bd6 100%)}
+.dh3-c{background:linear-gradient(170deg,#e6d6ff 0%,#a98bff 50%,#6d28d9 100%)}
+.dh3-d{background:linear-gradient(170deg,#a5e8ff 0%,#5aa9ff 55%,#3b3bc4 100%)}
+.dh3-e{background:linear-gradient(170deg,#7c8cf0 0%,#4a38b8 60%,#241a73 100%)}
+.dh3-g{background:linear-gradient(170deg,#e0f7ff 0%,#9bd2ff 45%,#6d5be0 100%)}
+.dh3-glint{position:absolute;pointer-events:none;animation:dh3-tw 3.6s ease-in-out infinite;opacity:0;filter:drop-shadow(0 0 8px rgba(186,230,253,.95))}
+.dh3-rays{animation:dh3-rot 40s linear infinite}
+.dh3-float{animation:dh3-float 7s ease-in-out infinite}
+.dh3-grain{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .75 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.dh3-card{box-shadow:var(--shx,0px) var(--shy,18px) 50px -22px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(255,255,255,.03)}
+@keyframes dh3-spin{to{transform:rotateY(360deg)}}
+@keyframes dh3-lit{0%{filter:brightness(1.3) saturate(1.1)}25%{filter:brightness(1)}50%{filter:brightness(.62) saturate(.95)}75%{filter:brightness(1)}100%{filter:brightness(1.3) saturate(1.1)}}
+@keyframes dh3-tw{0%,100%{opacity:0;transform:scale(.3) rotate(0deg)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
+@keyframes dh3-rot{to{transform:rotate(360deg)}}
+@keyframes dh3-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+@media (prefers-reduced-motion:reduce){.dh3-spin,.dh3-f,.dh3-glint,.dh3-rays,.dh3-float{animation:none!important}.dh3-glint{opacity:.8}}
+`;
+
 /* ───────────── Ma'lumotlar ───────────── */
 const MARQUEE = [
   "Listening",
@@ -155,7 +189,7 @@ const FEATURES: Feature[] = [
   {
     icon: Target,
     title: "Practice testlar",
-    text: "Bitta bo‘limni tanlab mashq qiling: zaif joyingizni topib, qisqa testlarda mustahkamlang.",
+    text: "Bitta bo‘limni tanlab, vaqt chegarasiz mashq qiling: audioni to‘xtating, qayta eshiting, xatolaringizni ko‘ring.",
     tag: "Yangi",
   },
   { icon: Pencil, title: "AI Writing tekshiruvi", text: "Yozma ishingiz mezonlar bo‘yicha tahlil qilinadi: ball, xatolar va aniq maslahatlar." },
@@ -177,7 +211,7 @@ const SKILLS: { icon: LucideIcon; name: string; meta: string; note: string }[] =
 const STEPS = [
   { t: "Ro‘yxatdan o‘ting", d: "Telefon raqamingiz va parol bilan bir daqiqada akkaunt oching." },
   { t: "Testni tanlang", d: "To‘liq Multilevel yoki alohida bo‘lim (practice) testini boshlang." },
-  { t: "Topshiring", d: "Taymer ishlaydi, javoblaringiz avtomatik saqlanadi." },
+  { t: "Topshiring", d: "Mockda taymer ishlaydi, practice'da vaqt chegarasi yo‘q. Javoblaringiz avtomatik saqlanadi." },
   { t: "Natija va maslahat", d: "Har bir bo‘lim bo‘yicha ball, daraja va yaxshilash yo‘llari." },
 ];
 
@@ -211,41 +245,41 @@ const PRACTICE_TABS: {
   {
     skill: "Listening",
     icon: Headphones,
-    lead: "Audio testni boshlaganingizda o‘zi qo‘yiladi. Savollarga audio bilan birga javob berasiz.",
-    points: ["Audio bo‘yicha test savollari", "Moslashtirish va xarita topshiriqlari", "Eshittirish soni testda ko‘rsatiladi"],
+    lead: "Audio sizning ixtiyoringizda: to‘xtating, ortga qaytaring, sekinlashtiring va xohlagancha qayta eshiting.",
+    points: ["To‘xtatish va ±10 soniya o‘tkazish", "Tezlik 0.75x dan 1.5x gacha", "Cheksiz qayta eshitish"],
   },
   {
     skill: "Reading",
     icon: BookOpen,
-    lead: "Matnlar ustida ishlang: tezroq o‘qish va javobni topish ko‘nikmasini mashq qiling.",
-    points: ["Sarlavha va matnlarni moslashtirish", "True / False / Not Given", "Bo‘sh joylarni to‘ldirish"],
+    lead: "Matnlar ustida shoshilmasdan ishlang: o‘qish va javobni topish ko‘nikmasini vaqt bosimisiz mashq qiling.",
+    points: ["Sarlavha va matnlarni moslashtirish", "True / False / Not Given", "Istalgan payt yakunlash"],
   },
   {
     skill: "Writing",
     icon: Pencil,
-    lead: "Yozma topshiriqni yuboring — sun’iy intellekt mezonlar bo‘yicha baholaydi.",
+    lead: "Yozma topshiriqni taymersiz yozing — sun’iy intellekt mezonlar bo‘yicha baholaydi.",
     points: ["Xat va esse topshiriqlari", "Mezonlar bo‘yicha ball", "Xatolar va aniq maslahatlar"],
   },
   {
     skill: "Speaking",
     icon: Mic,
-    lead: "Savollarga ovozingiz bilan javob bering. Javob yozib olinadi va tahlil qilinadi.",
-    points: ["Suhbat, rasm tavsifi, munozara", "Javob bir marta yoziladi (imtihondagidek)", "Ravonlik, lug‘at va grammatika bahosi"],
+    lead: "Javobingizni yozing, tinglab ko‘ring va ma’qul bo‘lmasa qayta yozing. Keyin yuboring — AI baholaydi.",
+    points: ["Yuborishdan oldin tinglash", "Cheksiz qayta yozish", "Ravonlik, lug‘at va grammatika bahosi"],
   },
 ];
 
 const PRACTICE_PERKS: { icon: LucideIcon; title: string; text: string }[] = [
-  { icon: Timer, title: "Vaqt bilan", text: "Test vaqti belgilangan: imtihon tezligiga o‘rganasiz." },
-  { icon: Zap, title: "Tezkor natija", text: "Topshirgach ball va tahlilni darhol ko‘rasiz." },
-  { icon: ListChecks, title: "Xatolar tahlili", text: "Qaysi savolda adashganingiz va nima uchun — aniq ko‘rinadi." },
+  { icon: Timer, title: "Vaqt chegarasiz", text: "Shoshilmasdan ishlang va istalgan payt yakunlang." },
+  { icon: Zap, title: "Tezkor natija", text: "Yakunlagach ball va tahlilni darhol ko‘rasiz." },
+  { icon: ListChecks, title: "Xatolar tahlili", text: "Qaysi savollar xato bo‘lgani va to‘g‘ri javob ko‘rinadi." },
   { icon: TrendingUp, title: "O‘sishni kuzating", text: "Natijalaringiz saqlanadi, avvalgilari bilan solishtirasiz." },
 ];
 
 const COMPARE: { row: string; practice: string; full: string }[] = [
-  { row: "Qamrov", practice: "Bitta yoki bir nechta bo‘lim", full: "4 bo‘lim birgalikda" },
+  { row: "Qamrov", practice: "Aynan bitta bo‘lim", full: "4 bo‘lim birgalikda" },
   { row: "Maqsad", practice: "Zaif joyni mashq qilish", full: "Haqiqiy imtihon tajribasi" },
-  { row: "Vaqt", practice: "Test uchun belgilangan", full: "Bo‘limlar bo‘yicha alohida taymer" },
-  { row: "Natija", practice: "Ball va tahlil", full: "0–75 ball va CEFR daraja" },
+  { row: "Vaqt", practice: "Chegarasiz, audio va yozuv erkin", full: "Bo‘limlar bo‘yicha alohida taymer" },
+  { row: "Natija", practice: "Bo‘lim bali va xatolar tahlili", full: "0–75 ball va CEFR daraja" },
 ];
 
 /* ── Practice test: interaktiv demo savollar ── */
@@ -285,7 +319,7 @@ const LEVELS = [
 const FAQ: { q: string; a: string }[] = [
   {
     q: "Practice test nima va to‘liq mockdan nimasi bilan farq qiladi?",
-    a: "Practice test — bitta (yoki bir nechta) bo‘limga mo‘ljallangan qisqa test. U zaif joyingizni mashq qilish uchun. To‘liq Multilevel mock esa haqiqiy imtihondek 4 bo‘limni birga o‘tkazadi va CEFR darajasini beradi.",
+    a: "Practice test — aynan bitta bo‘limga (Listening, Reading, Writing yoki Speaking) mo‘ljallangan mashq testi: vaqt chegarasi yo‘q, istalgan payt yakunlaysiz va qaysi savollar xato bo‘lganini ko‘rasiz. To‘liq Multilevel mock esa haqiqiy imtihondek 4 bo‘limni vaqt bilan o‘tkazadi va CEFR darajasini beradi.",
   },
   {
     q: "Testlar bepulmi?",
@@ -293,15 +327,15 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Vaqt tugasa nima bo‘ladi?",
-    a: "Taymer server tomonda ham tekshiriladi. Vaqt tugaganda javoblaringiz avtomatik topshiriladi — saqlangan javoblar yo‘qolmaydi.",
+    a: "To‘liq mockda taymer server tomonda ham tekshiriladi: vaqt tugaganda javoblaringiz avtomatik topshiriladi va saqlangan javoblar yo‘qolmaydi. Practice testlarda vaqt chegarasi umuman yo‘q.",
   },
   {
     q: "Listening audiosi qachon qo‘yiladi?",
-    a: "Bo‘limni boshlaganingizda audio o‘zi ijro etiladi. Listening uchun alohida taymer bo‘lmaydi, vaqtni audio belgilaydi.",
+    a: "To‘liq mockda audio imtihondagidek cheklangan marta eshittiriladi. Practice testda esa to‘xtatish, ortga qaytarish, tezlikni o‘zgartirish va cheksiz qayta eshitish mumkin.",
   },
   {
     q: "Speaking javobini qayta yozish mumkinmi?",
-    a: "Yo‘q. Haqiqiy imtihondagidek javob bir marta yoziladi. Internet uzilsa, yuklashni qayta urinib ko‘rishingiz mumkin.",
+    a: "Practice testda ha: yozuvni tinglab ko‘rasiz, ma’qul bo‘lmasa qayta yozasiz, so‘ng yuborasiz. To‘liq mockda esa imtihondagidek javob bir marta yoziladi.",
   },
   {
     q: "Writing va Speaking natijasini kim baholaydi?",
@@ -322,7 +356,7 @@ const POP =
 const WORD =
   "inline-block opacity-0 animate-[dh-word_.8s_cubic-bezier(.2,.8,.2,1)_forwards] motion-reduce:animate-none motion-reduce:opacity-100";
 const CARD =
-  "relative flex h-full flex-col gap-3 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-white/[.07] to-white/[.02] p-7 transition-colors duration-300 hover:border-sky-300/40";
+  "dh3-card relative flex h-full flex-col gap-3 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-white/[.09] to-white/[.02] p-7 backdrop-blur-sm transition-colors duration-300 hover:border-sky-300/40";
 
 /* ───────────── Kichik komponentlar ───────────── */
 
@@ -362,9 +396,13 @@ function Reveal({
   return (
     <div
       ref={ref}
-      style={{ transitionDelay: `${delay}ms` }}
-      className={`h-full transition-all duration-700 ease-out motion-reduce:translate-y-0 motion-reduce:opacity-100 motion-reduce:blur-0 motion-reduce:transition-none ${
-        on ? "translate-y-0 opacity-100 blur-0" : "translate-y-8 opacity-0 blur-sm"
+      style={{
+        transitionDelay: `${delay}ms`,
+        transform: on ? "none" : "perspective(1100px) rotateX(14deg) translateY(36px) scale(.97)",
+        transformOrigin: "50% 100%",
+      }}
+      className={`h-full transition-all duration-[900ms] ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:!transform-none motion-reduce:opacity-100 motion-reduce:blur-0 motion-reduce:transition-none ${
+        on ? "opacity-100 blur-0" : "opacity-0 blur-sm"
       } ${className}`}
     >
       {children}
@@ -424,12 +462,19 @@ function Tilt({ children, className = "" }: { children: ReactNode; className?: s
     const r = el.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width;
     const y = (e.clientY - r.top) / r.height;
-    el.style.transform = `perspective(900px) rotateX(${(0.5 - y) * 8}deg) rotateY(${(x - 0.5) * 10}deg)`;
+    el.style.transform = `perspective(900px) rotateX(${(0.5 - y) * 9}deg) rotateY(${(x - 0.5) * 12}deg) translateZ(0)`;
     el.style.setProperty("--mx", `${x * 100}%`);
     el.style.setProperty("--my", `${y * 100}%`);
+    // yorug'lik yuqori-chapdan tushadi: soya egilishga qarama-qarshi tomonga siljiydi
+    el.style.setProperty("--shx", `${(0.5 - x) * 34}px`);
+    el.style.setProperty("--shy", `${18 + (0.5 - y) * 30}px`);
   };
   const onLeave = () => {
-    if (ref.current) ref.current.style.transform = "";
+    const el = ref.current;
+    if (!el) return;
+    el.style.transform = "";
+    el.style.removeProperty("--shx");
+    el.style.removeProperty("--shy");
   };
 
   return (
@@ -445,7 +490,7 @@ function Tilt({ children, className = "" }: { children: ReactNode; className?: s
 }
 
 const GLOW =
-  "pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100 bg-[radial-gradient(260px_circle_at_var(--mx,50%)_var(--my,50%),rgba(125,211,252,.18),transparent_60%)]";
+  "pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover:opacity-100 bg-[radial-gradient(300px_circle_at_var(--mx,50%)_var(--my,50%),rgba(186,230,253,.22),rgba(167,139,250,.08)_45%,transparent_70%)]";
 
 function IconBox({ icon: Icon, size = "md" }: { icon: LucideIcon; size?: "md" | "sm" }) {
   const box = size === "md" ? "h-14 w-14 rounded-2xl" : "h-11 w-11 rounded-xl";
@@ -469,6 +514,142 @@ function SectionHead({ eyebrow, children, sub }: { eyebrow: string; children: Re
       <h2 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl md:text-5xl">{children}</h2>
       {sub && <p className="text-lg text-slate-400">{sub}</p>}
     </div>
+  );
+}
+
+/** Haqiqiy hajmli (CSS 3D) sakkiburchakli brilliant: toj, belbog', pavilion va stol. Yorug'lik aylanishga mos o'zgaradi. */
+const DM = (() => {
+  const R = 110,
+    RT = 70,
+    HC = 60,
+    HP = 118,
+    GH = 7;
+  const A = R * Math.cos(Math.PI / 8);
+  const S = 2 * R * Math.sin(Math.PI / 8);
+  const AT = RT * Math.cos(Math.PI / 8);
+  const ST = 2 * RT * Math.sin(Math.PI / 8);
+  const CL = Math.hypot(HC, A - AT);
+  const CPHI = (Math.atan2(A - AT, HC) * 180) / Math.PI;
+  const PL = Math.hypot(HP, A);
+  const PPSI = (Math.atan2(A, HP) * 180) / Math.PI;
+  const t = (S - ST) / 2 / S;
+  const oct = [0, 1, 2, 3, 4, 5, 6, 7]
+    .map((k) => {
+      const a = ((k * 45 + 22.5) * Math.PI) / 180;
+      return `${(50 + 50 * Math.cos(a)).toFixed(2)}% ${(50 + 50 * Math.sin(a)).toFixed(2)}%`;
+    })
+    .join(",");
+  return { A, S, ST, CL, CPHI, PL, PPSI, t, oct, RT, HC, GH };
+})();
+
+function Diamond3D() {
+  const { A, S, CL, CPHI, PL, PPSI, t, oct, RT, HC, GH } = DM;
+  const crown = [
+    ["dh3-a", `polygon(${t * 100}% 0,${(1 - t) * 100}% 0,50% 100%)`],
+    ["dh3-d", `polygon(${t * 100}% 0,50% 100%,0 100%)`],
+    ["dh3-c", `polygon(${(1 - t) * 100}% 0,100% 100%,50% 100%)`],
+  ] as const;
+  const pav = [
+    ["dh3-g", "polygon(0 0,50% 0,50% 100%)"],
+    ["dh3-e", "polygon(50% 0,100% 0,50% 100%)"],
+  ] as const;
+
+  return (
+    <div className="dh3-scene" aria-hidden="true">
+      <div className="dh3-tilt">
+        <div className="dh3-spin">
+          {Array.from({ length: 8 }, (_, i) => {
+            const th = i * 45;
+            return (
+              <Fragment key={i}>
+                <div
+                  className="dh3-f dh3-crown"
+                  style={{
+                    width: S,
+                    height: CL,
+                    marginLeft: -S / 2,
+                    marginTop: -CL - GH / 2,
+                    transformOrigin: "50% 100%",
+                    transform: `rotateY(${th}deg) translateZ(${A}px) rotateX(${CPHI}deg)`,
+                    animationDelay: `${i * -2}s`,
+                  }}
+                >
+                  {crown.map(([c, p]) => (
+                    <i key={c} className={c} style={{ clipPath: p }} />
+                  ))}
+                </div>
+                <div
+                  className="dh3-f dh3-girdle"
+                  style={{
+                    width: S,
+                    height: GH,
+                    marginLeft: -S / 2,
+                    marginTop: -GH / 2,
+                    transform: `rotateY(${th}deg) translateZ(${A}px)`,
+                    animationDelay: `${i * -2}s`,
+                  }}
+                />
+                <div
+                  className="dh3-f dh3-pav"
+                  style={{
+                    width: S,
+                    height: PL,
+                    marginLeft: -S / 2,
+                    marginTop: GH / 2,
+                    transformOrigin: "50% 0",
+                    transform: `rotateY(${th}deg) translateZ(${A}px) rotateX(${-PPSI}deg)`,
+                    animationDelay: `${i * -2 + 8}s`,
+                  }}
+                >
+                  {pav.map(([c, p]) => (
+                    <i key={c} className={c} style={{ clipPath: p }} />
+                  ))}
+                </div>
+              </Fragment>
+            );
+          })}
+          <div
+            className="dh3-f dh3-table"
+            style={{
+              width: RT * 2,
+              height: RT * 2,
+              marginLeft: -RT,
+              marginTop: -RT,
+              clipPath: `polygon(${oct})`,
+              transform: `translateY(${-HC - GH / 2}px) rotateX(90deg)`,
+              animation: "none",
+            }}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Brilliant atrofidagi yulduzcha uchqunlari */
+const GLINTS: [string, string, number, number][] = [
+  ["12%", "22%", 0, 22],
+  ["82%", "18%", 1.1, 16],
+  ["90%", "58%", 2.2, 20],
+  ["6%", "64%", 0.6, 14],
+  ["70%", "84%", 1.7, 18],
+  ["34%", "8%", 2.8, 12],
+];
+
+function Glints() {
+  return (
+    <>
+      {GLINTS.map(([x, y, d, size], k) => (
+        <svg
+          key={k}
+          viewBox="0 0 24 24"
+          className="dh3-glint"
+          style={{ left: x, top: y, width: size, height: size, animationDelay: `${d}s` }}
+        >
+          <path d="M12 0 14 10 24 12 14 14 12 24 10 14 0 12 10 10Z" fill="#fff" />
+        </svg>
+      ))}
+    </>
   );
 }
 
@@ -730,6 +911,8 @@ export default function LandingPage() {
   const [ads, setAds] = useState<Ad[]>([]);
   const [tab, setTab] = useState(0);
   const progressRef = useRef<HTMLDivElement>(null);
+  const heroRef = useRef<HTMLElement>(null);
+  const rafRef = useRef(0);
 
   // token yo'q -> "Ro'yxatdan o'tish"; token bor -> rolga qarab ("Testni boshlash" / admin / o'qituvchi)
   const { href: ctaHref, text: ctaText } = role ? CTA[role] : REGISTER_CTA;
@@ -742,6 +925,7 @@ export default function LandingPage() {
       const y = window.scrollY;
       setScrolled(y > 12);
       setShowBar(y > 640);
+      heroRef.current?.style.setProperty("--sy", String(Math.min(y / 700, 1)));
       const max = document.documentElement.scrollHeight - window.innerHeight;
       if (progressRef.current) progressRef.current.style.transform = `scaleX(${max > 0 ? Math.min(y / max, 1) : 0})`;
     };
@@ -760,8 +944,29 @@ export default function LandingPage() {
 
   const T = PRACTICE_TABS[tab];
 
+  // Sichqoncha holati (-1..1): hero qatlamlari turli chuqurlikda siljiydi
+  const onHeroMove = (e: PointerEvent<HTMLElement>) => {
+    const el = heroRef.current;
+    if (!el || e.pointerType === "touch") return;
+    const { clientX, clientY } = e;
+    cancelAnimationFrame(rafRef.current);
+    rafRef.current = requestAnimationFrame(() => {
+      const r = el.getBoundingClientRect();
+      el.style.setProperty("--px", (((clientX - r.left) / r.width - 0.5) * 2).toFixed(3));
+      el.style.setProperty("--py", (((clientY - r.top) / r.height - 0.5) * 2).toFixed(3));
+    });
+  };
+  const onHeroLeave = () => {
+    cancelAnimationFrame(rafRef.current);
+    heroRef.current?.style.setProperty("--px", "0");
+    heroRef.current?.style.setProperty("--py", "0");
+  };
+
   return (
     <div className="min-h-screen scroll-smooth overflow-x-clip bg-[#05060f] font-sans leading-relaxed text-slate-100 antialiased [color-scheme:dark]">
+      <style>{DH3_CSS}</style>
+      {/* Plyonka donadorligi: sahifaga "jonli" ko'rinish beradi */}
+      <div aria-hidden="true" className="dh3-grain pointer-events-none fixed inset-0 z-[60] opacity-[.045] mix-blend-overlay" />
       {/* ============ NAVBAR ============ */}
       <header
         className={`fixed inset-x-0 top-0 z-50 border-b transition-all duration-300 ${
@@ -818,9 +1023,18 @@ export default function LandingPage() {
       </header>
 
       {/* ============ HERO ============ */}
-      <section className="relative overflow-hidden pb-24 pt-[120px] lg:pt-[150px]">
-        {/* Aurora */}
-        <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      <section
+        ref={heroRef}
+        onPointerMove={onHeroMove}
+        onPointerLeave={onHeroLeave}
+        className="relative overflow-hidden pb-24 pt-[120px] lg:pt-[150px]"
+      >
+        {/* Aurora (eng uzoq qatlam: sekin siljiydi) */}
+        <div
+          className="pointer-events-none absolute -inset-10 overflow-hidden transition-transform duration-500 ease-out"
+          style={{ transform: "translate3d(calc(var(--px,0) * -22px), calc(var(--py,0) * -16px), 0)" }}
+          aria-hidden="true"
+        >
           <i className="absolute -left-28 -top-36 h-[520px] w-[520px] animate-[dh-drift_14s_ease-in-out_infinite_alternate] rounded-full bg-blue-500 opacity-50 blur-[90px]" />
           <i className="absolute -right-28 top-[10%] h-[460px] w-[460px] animate-[dh-drift_17s_ease-in-out_infinite_alternate-reverse] rounded-full bg-violet-600 opacity-50 blur-[90px]" />
           <i className="absolute -bottom-40 left-[38%] h-[380px] w-[380px] animate-[dh-drift_19s_ease-in-out_infinite_alternate] rounded-full bg-fuchsia-500 opacity-30 blur-[90px]" />
@@ -896,49 +1110,24 @@ export default function LandingPage() {
 
           {/* Vizual */}
           <div className="relative order-first grid h-[440px] place-items-center sm:h-[480px] lg:order-none lg:h-[520px]" aria-hidden="true">
-            <div className="relative mt-3.5 h-[230px] w-[230px] self-start animate-[dh-float_6s_ease-in-out_infinite] sm:h-[300px] sm:w-[300px]">
-              <svg
-                viewBox="0 0 200 200"
-                className="h-full w-full origin-[50%_60%] animate-[dh-spin_9s_ease-in-out_infinite] drop-shadow-[0_20px_50px_rgba(125,211,252,.45)]"
-              >
-                <defs>
-                  <linearGradient id="g-crown" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0" stopColor="#bae6fd" />
-                    <stop offset="1" stopColor="#a78bfa" />
-                  </linearGradient>
-                  <linearGradient id="g-pav" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor="#7dd3fc" />
-                    <stop offset="1" stopColor="#6d28d9" />
-                  </linearGradient>
-                  <linearGradient id="g-light" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0" stopColor="#fff" stopOpacity="0" />
-                    <stop offset=".5" stopColor="#fff" stopOpacity=".7" />
-                    <stop offset="1" stopColor="#fff" stopOpacity="0" />
-                  </linearGradient>
-                  <clipPath id="g-clip">
-                    <polygon points="55,45 145,45 180,90 100,175 20,90" />
-                  </clipPath>
-                </defs>
-                <polygon points="55,45 145,45 180,90 20,90" fill="url(#g-crown)" />
-                <polygon points="20,90 180,90 100,175" fill="url(#g-pav)" />
-                <g stroke="#fff" strokeOpacity=".45" strokeWidth="1" fill="none">
-                  <path d="M80 90 55 45M120 90 145 45M100 45 80 90M100 45 120 90M80 90 100 175M120 90 100 175" />
-                </g>
-                <g clipPath="url(#g-clip)">
-                  <g transform="skewX(-20)">
-                    <rect
-                      className="animate-[dh-sweep_4s_ease-in-out_infinite]"
-                      x="-60"
-                      y="30"
-                      width="50"
-                      height="160"
-                      fill="url(#g-light)"
-                    />
-                  </g>
-                </g>
-              </svg>
-              <span className="absolute -inset-10 animate-[dh-rot_24s_linear_infinite] rounded-full border border-dashed border-sky-300/30 max-sm:hidden" />
-              <span className="absolute -inset-[90px] animate-[dh-rot_38s_linear_infinite] rounded-full border border-dashed border-violet-400/20 [animation-direction:reverse] max-sm:hidden" />
+            {/* Nur nurlari + zamin soyasi */}
+            <div className="pointer-events-none absolute left-1/2 top-[40%] h-[560px] w-[560px] -translate-x-1/2 -translate-y-1/2 max-sm:h-[380px] max-sm:w-[380px]">
+              <div className="dh3-rays absolute inset-0 rounded-full bg-[conic-gradient(from_0deg,transparent_0deg,rgba(125,211,252,.20)_18deg,transparent_42deg,rgba(167,139,250,.20)_100deg,transparent_130deg,rgba(232,121,249,.16)_200deg,transparent_232deg,rgba(125,211,252,.18)_290deg,transparent_320deg)] [mask-image:radial-gradient(circle,#000_16%,transparent_66%)]" />
+              <div className="absolute inset-[22%] rounded-full bg-[radial-gradient(circle,rgba(125,211,252,.30),rgba(139,92,246,.14)_50%,transparent_72%)] blur-xl" />
+            </div>
+
+            <div
+              className="relative mt-3.5 self-start transition-transform duration-500 ease-out"
+              style={{ transform: "translate3d(calc(var(--px,0) * 14px), calc(var(--py,0) * 10px + var(--sy,0) * 70px), 0)" }}
+            >
+              <div className="dh3-float relative grid h-[250px] w-[250px] place-items-center scale-[.8] sm:h-[310px] sm:w-[310px] sm:scale-100 lg:scale-[1.12]">
+                <Diamond3D />
+                <Glints />
+              </div>
+              {/* Zamindagi aks va soya */}
+              <div className="pointer-events-none absolute -bottom-16 left-1/2 h-8 w-[70%] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(ellipse,rgba(125,211,252,.55),rgba(139,92,246,.2)_55%,transparent_72%)] blur-md" />
+              <span className="absolute -inset-10 animate-[dh-rot_24s_linear_infinite] rounded-full border border-dashed border-sky-300/25 max-sm:hidden" />
+              <span className="absolute -inset-[90px] animate-[dh-rot_38s_linear_infinite] rounded-full border border-dashed border-violet-400/15 [animation-direction:reverse] max-sm:hidden" />
             </div>
 
             {[
@@ -946,17 +1135,26 @@ export default function LandingPage() {
               { Icon: BookOpen, t: "Reading", c: "right-0 top-[14%]", d: "-1.2s" },
               { Icon: Pencil, t: "Writing", c: "-left-[2%] top-[46%]", d: "-2.4s" },
               { Icon: Mic, t: "Speaking", c: "-right-[2%] top-[40%]", d: "-3.4s" },
-            ].map(({ Icon, t, c, d }) => (
+            ].map(({ Icon, t, c, d }, k) => (
               <div
                 key={t}
-                style={{ animationDelay: d }}
-                className={`absolute hidden animate-[dh-bob_5s_ease-in-out_infinite] items-center gap-2 rounded-2xl border border-white/10 bg-[#0f1228]/70 px-3.5 py-2 text-sm shadow-[0_10px_30px_-10px_rgba(0,0,0,.6)] backdrop-blur-xl sm:inline-flex ${c}`}
+                className={`absolute hidden transition-transform duration-300 ease-out sm:block ${c}`}
+                style={{ transform: `translate3d(calc(var(--px,0) * ${k % 2 ? -34 : 34}px), calc(var(--py,0) * ${k < 2 ? 26 : -26}px), 0)` }}
               >
-                <Icon className="h-4 w-4 text-sky-300" /> {t}
+                <div
+                  style={{ animationDelay: d }}
+                  className="inline-flex animate-[dh-bob_5s_ease-in-out_infinite] items-center gap-2 rounded-2xl border border-white/15 bg-gradient-to-b from-white/[.14] to-white/[.04] px-3.5 py-2 text-sm shadow-[0_18px_40px_-14px_rgba(0,0,0,.8),inset_0_1px_0_rgba(255,255,255,.25)] backdrop-blur-xl"
+                >
+                  <Icon className="h-4 w-4 text-sky-300" /> {t}
+                </div>
               </div>
             ))}
 
-            <div className="absolute bottom-0 left-1/2 w-[min(330px,92%)] -translate-x-1/2 rounded-[20px] border border-white/10 bg-[#0c0e22]/80 p-[18px] pb-3.5 shadow-[0_30px_60px_-20px_rgba(0,0,0,.7)] backdrop-blur-2xl">
+            <div className="absolute bottom-0 left-1/2 w-[min(330px,92%)] -translate-x-1/2">
+            <div
+              className="rounded-[20px] border border-white/15 bg-gradient-to-b from-[#161a3a]/85 to-[#0c0e22]/90 p-[18px] pb-3.5 shadow-[0_40px_70px_-24px_rgba(0,0,0,.85),0_0_0_1px_rgba(125,211,252,.06),inset_0_1px_0_rgba(255,255,255,.2)] backdrop-blur-2xl transition-transform duration-300 ease-out"
+              style={{ transform: "perspective(900px) translate3d(calc(var(--px,0) * -12px), calc(var(--py,0) * -9px), 0) rotateX(calc(var(--py,0) * 5deg)) rotateY(calc(var(--px,0) * -7deg))" }}
+            >
               <div className="mb-3 flex items-center justify-between text-[13px] text-slate-400">
                 <span>Namuna natija</span>
                 <b className="rounded-full bg-violet-400 bg-gradient-to-r from-sky-300 via-violet-400 to-fuchsia-300 px-3 py-0.5 text-lg text-[#08091a]">
@@ -982,6 +1180,7 @@ export default function LandingPage() {
                   <em className="text-right not-italic text-slate-100">{v}</em>
                 </div>
               ))}
+            </div>
             </div>
           </div>
         </div>

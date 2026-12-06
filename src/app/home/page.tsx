@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { useLevels } from "@/features/hooks/useLevel";
-import { GraduationCap, ArrowRight, AlertCircle, RefreshCw, BookOpen } from "lucide-react";
+import { GraduationCap, ArrowRight, AlertCircle, RefreshCw, BookOpen, FileText, Dumbbell } from "lucide-react";
 
 /* ───────────── Token: serverda noma'lum (null), brauzerda true/false ───────────── */
 const subscribe = (cb: () => void) => {
@@ -65,6 +65,26 @@ const rank = (type: string) => {
   return i === -1 ? ORDER.length : i;
 };
 
+/* ───────────── Imtihon turlari: Header dagi bo'limlarga yo'naltiradi ───────────── */
+const examTypes = [
+  {
+    href: "/exams",
+    title: "Full Mock",
+    text: "To'liq Multilevel: Listening, Reading, Writing, Speaking. Real imtihon formatida, vaqt bilan.",
+    cta: "Imtihonlarga o'tish",
+    icon: FileText,
+    grad: "from-indigo-600 via-blue-600 to-sky-500",
+  },
+  {
+    href: "/practice",
+    title: "Practice test",
+    text: "Bitta ko'nikma bo'yicha mashq: vaqt chegarasiz, audioni to'xtatib qayta eshiting, xatolaringizni ko'ring.",
+    cta: "Mashq qilish",
+    icon: Dumbbell,
+    grad: "from-emerald-600 via-teal-600 to-sky-600",
+  },
+];
+
 const steps = [
   { title: "Level tanlang", text: "O'zingizga mos darajani tanlang", box: "bg-indigo-100 text-indigo-600" },
   { title: "Testni boshlang", text: "Savollarni diqqat bilan o'qing", box: "bg-emerald-100 text-emerald-600" },
@@ -110,6 +130,27 @@ export default function Home() {
           <p className="mx-auto max-w-2xl text-lg text-slate-500">
             O&apos;zingizga mos darajani tanlang va testni boshlang
           </p>
+        </div>
+
+        {/* Imtihon turlari */}
+        <div className="mb-14 grid grid-cols-1 gap-5 md:grid-cols-2">
+          {examTypes.map((t) => (
+            <Link
+              key={t.href}
+              href={t.href}
+              className={`group relative flex flex-col overflow-hidden rounded-2xl bg-gradient-to-br p-6 text-white shadow-lg transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/30 ${t.grad}`}
+            >
+              <t.icon className="absolute -right-4 -top-4 h-32 w-32 rotate-12 text-white/10 transition-transform duration-500 group-hover:rotate-45" />
+              <span className="relative mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-white/20 ring-1 ring-white/30">
+                <t.icon className="h-6 w-6" />
+              </span>
+              <h2 className="relative text-2xl font-bold tracking-tight">{t.title}</h2>
+              <p className="relative mt-2 max-w-md text-sm text-white/85">{t.text}</p>
+              <span className="relative mt-5 inline-flex w-fit items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-bold text-indigo-700 transition-all group-hover:gap-3">
+                {t.cta} <ArrowRight className="h-4 w-4" />
+              </span>
+            </Link>
+          ))}
         </div>
 
         {/* Yuklanmoqda */}
