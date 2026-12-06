@@ -1,4 +1,4 @@
-import type { Paginated, Skill } from './common';
+import type { ExamType, Paginated, Skill } from './common';
 import type { ExamLevel } from './exam';
 
 export type PaymentProvider = 'CLICK' | 'PAYME' | 'UZUM' | 'MANUAL';
@@ -21,7 +21,7 @@ export interface PublicExam {
   id: string;
   title: string;
   description: string | null;
-  type: 'FULL_MULTILEVEL' | 'CUSTOM';
+  type: ExamType;
   durationMinutes: number | null;
   price: number;
   isFree: boolean;
